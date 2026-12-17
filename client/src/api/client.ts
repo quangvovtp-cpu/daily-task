@@ -34,3 +34,6 @@ export const patchTask = (id: string, b: any) =>
   request(`/api/tasks/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
 export const patchSettings = (b: any) =>
   request("/api/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+export const fetchHealthLog = (date?: string) => request(`/api/health-log${date ? `?date=${date}` : ""}`);
+export const saveHealthLog = (b: any) =>
+  request("/api/health-log", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });

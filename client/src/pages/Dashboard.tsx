@@ -3,6 +3,7 @@ import { useApp } from "../store/useAppStore";
 import { consequences } from "../lib/domain";
 import TaskList from "../components/tasks/TaskList";
 import TimeTracker from "../components/tracker/TimeTracker";
+import CheckIn from "../components/health/CheckIn";
 import WeekCalendar from "../components/tracker/WeekCalendar";
 import Timeline from "../components/tracker/Timeline";
 import StatusBadge from "../components/layout/StatusBadge";
@@ -35,6 +36,7 @@ export default function Dashboard() {
         <TaskList />
       </div>
       <div className="space-y-4">
+        <CheckIn />
         <TimeTracker />
         <WeekCalendar />
         <Timeline />

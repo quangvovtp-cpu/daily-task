@@ -20,3 +20,12 @@ export type Consequence =
   | { type: "dependency"; taskId: ID; lateTaskIds: ID[] }
   | { type: "overload"; date: string; plannedMin: number; limitMin: number };
 export interface AppData { categories: Category[]; tasks: Task[]; results: Result[]; settings: { dailyLimitMin: number }; }
+
+export interface HealthLog {
+  id: ID; date: ISODate;
+  sleepHours: number; sleepQuality: 1|2|3|4|5;
+  steps: number; exerciseMin: number;
+  waterMl: number; mealsQuality: 1|2|3|4|5;
+  mood: 1|2|3|4|5; stress: 1|2|3|4|5;
+  createdAt: ISODateTime;
+}
