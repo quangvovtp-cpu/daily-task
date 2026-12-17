@@ -11,7 +11,7 @@ export default function Analytics() {
   const completionRate = totalTasks ? Math.round((doneTasks / totalTasks) * 100) : 0;
   const totalTrackedMin = tasks.reduce((sum, t) =>
     sum + t.timeEntries.reduce((s, e) =>
-      s + Math.max(0, ((e.endedAt ? new Date(e.endedAt) : new Date()) - new Date(e.startedAt)) / 60000), 0), 0);
+      s + Math.max(0, ((e.endedAt ? new Date(e.endedAt).getTime() : Date.now()) - new Date(e.startedAt).getTime()) / 60000), 0), 0);
 
   return (
     <div className="p-4 lg:p-6 max-w-4xl mx-auto">
@@ -20,7 +20,6 @@ export default function Analytics() {
         <StatusBadge />
       </div>
 
-      {/* Overview */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
         <div className="bg-white border border-gray-100 rounded-2xl p-4">
           <p className="text-xs text-gray-500 mb-1">Total Tasks</p>
@@ -40,7 +39,6 @@ export default function Analytics() {
         </div>
       </div>
 
-      {/* By Category */}
       <div className="bg-white border border-gray-100 rounded-2xl p-4 mb-6">
         <h2 className="text-lg font-semibold mb-4">Performance by Category</h2>
         <div className="space-y-3">
@@ -62,7 +60,6 @@ export default function Analytics() {
         </div>
       </div>
 
-      {/* Results Log */}
       <div className="bg-white border border-gray-100 rounded-2xl p-4">
         <h2 className="text-lg font-semibold mb-4">Results Log</h2>
         {results.length === 0 ? (

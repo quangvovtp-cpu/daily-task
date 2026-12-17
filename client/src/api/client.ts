@@ -32,3 +32,5 @@ export const createTask = (b: any) =>
   request("/api/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
 export const patchTask = (id: string, b: any) =>
   request(`/api/tasks/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+export const patchSettings = (b: any) =>
+  request("/api/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });

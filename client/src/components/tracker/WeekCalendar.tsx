@@ -12,7 +12,7 @@ export default function WeekCalendar() {
       </div>
       <div className="grid grid-cols-7 gap-1 text-center text-xs">
         {days.map(d => (
-          <div key={+d} className={`py-2 rounded-lg ${format(d, "yyyy-MM-dd") === format(new Date(), "yyyy-MM-dd") ? "bg-yellow-400 text-black font-bold" : "text-gray-500"}`}>
+          <div key={d.getTime()} className={`py-2 rounded-lg ${format(d, "yyyy-MM-dd") === format(new Date(), "yyyy-MM-dd") ? "bg-yellow-400 text-black font-bold" : "text-gray-500"}`}>
             <div className="text-[10px] opacity-60">{format(d, "EEE").slice(0, 3)}</div>
             {format(d, "d")}
           </div>
