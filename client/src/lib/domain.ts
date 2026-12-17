@@ -1,10 +1,13 @@
+const safesub = (t: any) => Array.isArray(t?.subtasks) ? t.subtasks : [];
+const safeDep = (t: any) => Array.isArray(t?.dependsOn) ? t.dependsOn : [];
+const safete = (t: any) => Array.isArray(t?.timeEntries) ? t.timeEntries : [];
 import type { Task, Consequence, Category } from "../types";
 
 export const progress = (t: Task) =>
-  t.subtasks.length ? Math.round((t.subtasks.filter(s => s.done).length / t.subtasks.length) * 100) : 0;
+  safesub(t).length ? Math.round((safesub(t).filter(s => s.done).length / safesub(t).length) * 100) : 0;
 
 export const isLocked = (t: Task, all: Task[]) =>
-  t.dependsOn.some(id => {
+  safeDep(t).some(id => {
     const p = all.find(x => x.id === id);
     return p && p.status !== "done";
   });
@@ -41,7 +44,7 @@ export const statsByCategory = (tasks: Task[], categories: Category[]) =>
     const total = ct.length;
     const rate = total ? Math.round((done / total) * 100) : 0;
     const trackedMin = ct.reduce((sum, t) =>
-      sum + t.timeEntries.reduce((s, e) =>
+      sum + safete(t).reduce((s, e) =>
         s + Math.max(0, ((e.endedAt ? new Date(e.endedAt).getTime() : Date.now()) - new Date(e.startedAt).getTime()) / 60000), 0), 0);
     return { ...cat, total, done, rate, trackedMin: Math.round(trackedMin) };
   });
