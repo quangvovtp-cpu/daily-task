@@ -1,0 +1,22 @@
+export type ID = string;
+export type TaskStatus = "todo" | "doing" | "done";
+export interface Category { id: ID; name: string; color: string; }
+export interface Subtask { id: ID; title: string; done: boolean; }
+export interface TimeEntry { startedAt: string; endedAt?: string; }
+export interface Task {
+  id: ID; categoryId: ID; title: string; note?: string;
+  status: TaskStatus; priority: "low"|"medium"|"high";
+  date?: string; startTime?: string; dueAt?: string; estimateMin: number;
+  subtasks: Subtask[]; dependsOn: ID[]; timeEntries: TimeEntry[];
+  createdAt: string; updatedAt: string;
+}
+export interface Result {
+  id: ID; taskId: ID; categoryId: ID;
+  outcome: "completed"|"partial"|"cancelled"; completedAt: string;
+  estimateMin: number; actualMin: number; onTime: boolean; note?: string;
+}
+export type Consequence =
+  | { type: "overdue"; taskId: ID; lateMin: number }
+  | { type: "dependency"; taskId: ID; lateTaskIds: ID[] }
+  | { type: "overload"; date: string; plannedMin: number; limitMin: number };
+export interface AppData { categories: Category[]; tasks: Task[]; results: Result[]; settings: { dailyLimitMin: number }; }
