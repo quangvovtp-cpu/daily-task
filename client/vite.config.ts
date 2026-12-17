@@ -4,17 +4,10 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  base: "./",  // QUAN TRỌNG: relative path cho GitHub Pages
-  build: {
-    outDir: "dist",
-    sourcemap: false,
-  },
+  base: "/daily-task/",   // ← khớp tên repo, KHÔNG dùng "./"
+  build: { outDir: "dist" },
   server: {
-    host: true,
-    port: 5173,
-    strictPort: true,
-    proxy: {
-      "/api": { target: "http://127.0.0.1:3001", changeOrigin: true },
-    },
+    host: true, port: 5173, strictPort: true,
+    proxy: { "/api": { target: "http://127.0.0.1:3001", changeOrigin: true } },
   },
 });
