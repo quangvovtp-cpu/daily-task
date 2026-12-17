@@ -10,7 +10,7 @@ export default function TaskList() {
     .filter(t => categoryId === "all" || t.categoryId === categoryId)
     .filter(t => !query || t.title.toLowerCase().includes(query.toLowerCase()))
     .filter(t => tab === "Today" ? t.date === date : tab === "Upcoming" ? (t.date||"") > today : tab === "Later" ? !t.date : true)
-    .sort((a,b) => b.updatedAt.localeCompare(a.updatedAt));
+    .sort((a,b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
   return (
     <div>
       <h2 className="text-lg font-semibold mb-3">My tasks</h2>

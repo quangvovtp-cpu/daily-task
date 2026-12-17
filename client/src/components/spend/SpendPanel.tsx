@@ -29,7 +29,7 @@ export default function SpendPanel() {
   const list = useMemo(() => entries
     .filter(e => cat === "all" || e.category === cat)
     .filter(e => !query || e.label.toLowerCase().includes(query.toLowerCase()))
-    .sort((a, b) => sort === "amount" ? b.amount - a.amount : sort === "time" ? b.createdAt.localeCompare(a.createdAt) : a.order - b.order),
+    .sort((a, b) => sort === "amount" ? b.amount - a.amount : sort === "time" ? (b.createdAt || "").localeCompare(a.createdAt || "") : a.order - b.order),
     [entries, cat, query, sort]);
 
   const saveView = () => {
