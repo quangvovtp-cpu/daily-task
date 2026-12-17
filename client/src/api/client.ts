@@ -39,7 +39,7 @@ export const ping = () => request("/api/ping", {}, { timeout: 4000, retries: 0 }
 export const health = () => request("/api/health");
 export const debug = () => request("/api/debug");
 
-export const fetchTasks = () => request("/api/tasks");
+export const fetchTasks = async () => { const d = await request("/api/tasks"); d.tasks = (d.tasks || []).map((t: any) => ({ subtasks: [], timeEntries: [], dependsOn: [], ...t })); return d; };
 export const createTask = (b: any) => request("/api/tasks", json("POST", b));
 export const patchTask = (id: string, b: any) => request(`/api/tasks/${id}`, json("PATCH", b));
 export const deleteTask = (id: string) => request(`/api/tasks/${id}`, { method: "DELETE" });
