@@ -1,7 +1,10 @@
-const BASE = import.meta.env.VITE_API_URL || ""; // "" → same-origin → qua Vite proxy
+const BASE = import.meta.env.VITE_API_URL || "";
 
-async function request(path: string, opts: RequestInit = {},
-  { timeout = 8000, retries = 1 }: { timeout?: number; retries?: number } = {}) {
+async function request(
+  path: string,
+  opts: RequestInit = {},
+  { timeout = 8000, retries = 1 }: { timeout?: number; retries?: number } = {}
+) {
   let lastErr: any;
   for (let i = 0; i <= retries; i++) {
     const ctrl = new AbortController();
@@ -12,7 +15,9 @@ async function request(path: string, opts: RequestInit = {},
       const data = await r.json().catch(() => ({}));
       if (!r.ok) {
         const e: any = new Error(data.error || r.statusText);
-        e.status = r.status; e.data = data; throw e;
+        e.status = r.status;
+        e.data = data;
+        throw e;
       }
       return data;
     } catch (e: any) {
@@ -24,16 +29,26 @@ async function request(path: string, opts: RequestInit = {},
   throw lastErr;
 }
 
+const json = (method: string, body: any): RequestInit => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
 export const ping = () => request("/api/ping", {}, { timeout: 4000, retries: 0 });
 export const health = () => request("/api/health");
 export const debug = () => request("/api/debug");
+
 export const fetchTasks = () => request("/api/tasks");
-export const createTask = (b: any) =>
-  request("/api/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
-export const patchTask = (id: string, b: any) =>
-  request(`/api/tasks/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
-export const patchSettings = (b: any) =>
-  request("/api/settings", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
-export const fetchHealthLog = (date?: string) => request(`/api/health-log${date ? `?date=${date}` : ""}`);
-export const saveHealthLog = (b: any) =>
-  request("/api/health-log", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+export const createTask = (b: any) => request("/api/tasks", json("POST", b));
+export const patchTask = (id: string, b: any) => request(`/api/tasks/${id}`, json("PATCH", b));
+export const deleteTask = (id: string) => request(`/api/tasks/${id}`, { method: "DELETE" });
+
+export const patchSettings = (b: any) => request("/api/settings", json("PATCH", b));
+
+export const fetchHealthLog = (date?: string) =>
+  request(`/api/health-log${date ? `?date=${date}` : ""}`);
+export const saveHealthLog = (b: any) => request("/api/health-log", json("POST", b));
+
+export const saveHealthCheck = (b: any) => request("/api/health-check", json("POST", b));
+export const fetchHealthSummary = () => request("/api/health-checks/summary");
