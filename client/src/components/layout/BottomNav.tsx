@@ -1,9 +1,9 @@
-import { LayoutDashboard, HeartPulse, BarChart3, Settings } from "lucide-react";
+import { LayoutDashboard, HeartPulse, BarChart3, Server } from "lucide-react";
 const items = [
   { icon: LayoutDashboard, page: "dashboard", label: "Home" },
   { icon: HeartPulse, page: "checkup", label: "Health" },
   { icon: BarChart3, page: "analytics", label: "Stats" },
-  { icon: Settings, page: "settings", label: "Set" },
+  { icon: Server, page: "system", label: "System" },
 ];
 export default function BottomNav({ currentPage, onNavigate }: { currentPage: string; onNavigate: (p: any) => void }) {
   return (

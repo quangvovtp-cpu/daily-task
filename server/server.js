@@ -97,3 +97,4 @@ const PORT=process.env.PORT||3001;
 (async()=>{ try{ USE_MONGO?await initMongo():initFile(); }catch(e){console.error("❌ DB init fail:",e.message);process.exit(1);}
   app.listen(PORT,"0.0.0.0",()=>console.log(`✅ Server :${PORT} | DB=${USE_MONGO?"MongoDB Atlas":"file"}`)); })();
 if (process.env.MONGODB_URI) app.use("/api", require("./healthRouter"));
+if (process.env.MONGODB_URI) app.use("/api", require("./spendRouter"));

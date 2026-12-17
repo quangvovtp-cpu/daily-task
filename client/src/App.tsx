@@ -6,8 +6,9 @@ import Analytics from "./pages/Analytics";
 import Documents from "./pages/Documents";
 import Settings from "./pages/Settings";
 import HealthCheck from "./pages/HealthCheck";
+import System from "./pages/System";
 
-type Page = "dashboard"|"analytics"|"documents"|"settings"|"checkup";
+type Page = "dashboard"|"analytics"|"documents"|"settings"|"checkup"|"system";
 export default function App() {
   const [page, setPage] = useState<Page>("dashboard");
   return (
@@ -19,6 +20,7 @@ export default function App() {
         {page === "documents" && <Documents />}
         {page === "settings" && <Settings />}
         {page === "checkup" && <HealthCheck />}
+        {page === "system" && <System />}
       </main>
       <BottomNav currentPage={page} onNavigate={setPage} />
     </div>

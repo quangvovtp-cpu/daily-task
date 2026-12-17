@@ -52,3 +52,9 @@ export const saveHealthLog = (b: any) => request("/api/health-log", json("POST",
 
 export const saveHealthCheck = (b: any) => request("/api/health-check", json("POST", b));
 export const fetchHealthSummary = () => request("/api/health-checks/summary");
+export const fetchSpend = (date?: string) => request(`/api/spend${date ? `?date=${date}` : ""}`);
+export const addSpend = (b: any) => request("/api/spend", json("POST", b));
+export const updateSpend = (id: string, b: any) => request(`/api/spend/${id}`, json("PATCH", b));
+export const deleteSpend = (id: string) => request(`/api/spend/${id}`, { method: "DELETE" });
+export const adjustSpend = (date: string, delta: number) => request("/api/spend/adjust", json("POST", { date, delta }));
+export const reorderSpend = (ids: string[]) => request("/api/spend/reorder", json("PATCH", { ids }));

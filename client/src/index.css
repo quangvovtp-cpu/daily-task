@@ -1,1 +1,15 @@
 @import "tailwindcss";
+
+:root {
+  --ink: #101014; --paper: #fbfaf7; --surface: #ffffff; --scrim: rgba(16,16,20,.45);
+  --amber: #f5b800; --emerald: #10b981; --rose: #f43f5e; --sky: #0ea5e9;
+  --violet: #8b5cf6; --lime: #a3e635; --warm: #f6f1e7; --cool: #eef2f6;
+}
+* { scrollbar-width: thin; scrollbar-color: var(--amber) var(--cool); }
+*::-webkit-scrollbar { width: 8px; height: 8px; }
+*::-webkit-scrollbar-track { background: var(--cool); border-radius: 8px; }
+*::-webkit-scrollbar-thumb { background: linear-gradient(180deg, var(--amber), var(--rose)); border-radius: 8px; }
+*::-webkit-scrollbar-thumb:hover { background: linear-gradient(180deg, var(--rose), var(--violet)); }
+.grad-health { background: linear-gradient(135deg, #ecfdf5 0%, #e0f2fe 55%, #f5f3ff 100%); }
+.grad-money { background: linear-gradient(135deg, #fff7ed 0%, #fefce8 45%, #ecfdf5 100%); }
+.grad-hero { background: linear-gradient(120deg, #fffbeb 0%, #fdf2f8 40%, #eff6ff 100%); }

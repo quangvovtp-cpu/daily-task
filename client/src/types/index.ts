@@ -39,3 +39,10 @@ export interface Task {
 
 export type ISODate = string;
 export type ISODateTime = string;
+
+export type SpendCategory = "food" | "transport" | "health" | "work" | "fun" | "other";
+export interface SpendEntry {
+  id: ID; date: ISODate; label: string; category: SpendCategory;
+  amount: number; kind: "expense" | "income"; note?: string; order: number;
+  createdAt: ISODateTime; updatedAt: ISODateTime;
+}

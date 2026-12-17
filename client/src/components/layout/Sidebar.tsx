@@ -1,4 +1,4 @@
-import { LayoutDashboard, BarChart3, FileText, Settings, HeartPulse } from "lucide-react";
+import { LayoutDashboard, BarChart3, FileText, Settings, HeartPulse, Server } from "lucide-react";
 import { useApp } from "../../store/useAppStore";
 import { useUI } from "../../store/useUI";
 const items = [
@@ -7,6 +7,7 @@ const items = [
   { icon: BarChart3, label: "Analytics", page: "analytics" },
   { icon: FileText, label: "Documents", page: "documents" },
   { icon: Settings, label: "Settings", page: "settings" },
+  { icon: Server, label: "System", page: "system" },
 ];
 export default function Sidebar({ currentPage, onNavigate }: { currentPage: string; onNavigate: (p: any) => void }) {
   const categories = useApp(s => s.categories);
@@ -22,8 +23,7 @@ export default function Sidebar({ currentPage, onNavigate }: { currentPage: stri
       ))}
       <div className="mt-auto px-1">
         <p className="text-[10px] text-gray-400 mb-1">Workspace</p>
-        <select value={categoryId} onChange={e => setCategory(e.target.value)}
-          className="w-full text-xs border border-gray-200 rounded-xl px-2 py-2 bg-white">
+        <select value={categoryId} onChange={e => setCategory(e.target.value)} className="w-full text-xs border border-gray-200 rounded-xl px-2 py-2 bg-white">
           <option value="all">All categories</option>
           {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
