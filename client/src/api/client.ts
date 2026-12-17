@@ -58,3 +58,4 @@ export const updateSpend = (id: string, b: any) => request(`/api/spend/${id}`, j
 export const deleteSpend = (id: string) => request(`/api/spend/${id}`, { method: "DELETE" });
 export const adjustSpend = (date: string, delta: number) => request("/api/spend/adjust", json("POST", { date, delta }));
 export const reorderSpend = (ids: string[]) => request("/api/spend/reorder", json("PATCH", { ids }));
+export const fetchRequestMetrics = () => request("/api/metrics/requests");
