@@ -4,10 +4,17 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  base: "/daily-task/",   // ← khớp tên repo, KHÔNG dùng "./"
-  build: { outDir: "dist" },
+  base: "/daily-task/",
+  build: {
+    outDir: "dist",
+    sourcemap: false,
+  },
   server: {
-    host: true, port: 5173, strictPort: true,
-    proxy: { "/api": { target: "http://127.0.0.1:3001", changeOrigin: true } },
+    host: true,
+    port: 5173,
+    strictPort: true,
+    proxy: {
+      "/api": { target: "http://127.0.0.1:3001", changeOrigin: true },
+    },
   },
 });
