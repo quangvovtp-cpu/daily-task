@@ -45,3 +45,31 @@ export const statsByCategory = (tasks: Task[], categories: Category[]) =>
         s + Math.max(0, ((e.endedAt ? new Date(e.endedAt).getTime() : Date.now()) - new Date(e.startedAt).getTime()) / 60000), 0), 0);
     return { ...cat, total, done, rate, trackedMin: Math.round(trackedMin) };
   });
+
+export const dailyCapacity = (log?: { sleepHours: number; stress: number; mood: number; exerciseMin: number }): number => {
+  if (!log) return 10;
+  const sleepScore = Math.min(log.sleepHours / 8, 1) * 6;
+  const stressPenalty = (log.stress - 1) * 0.8;
+  const moodBonus = (log.mood - 3) * 0.5;
+  const moveBonus = Math.min(log.exerciseMin / 30, 1) * 1.5;
+  return Math.max(3, Math.round(sleepScore - stressPenalty + moodBonus + moveBonus + 3));
+};
+
+export const energyLoad = (tasks: Task[], date: string) =>
+  tasks.filter(t => t.date === date && t.status !== "done")
+       .reduce((s, t) => s + (t.energyCost ?? 3), 0);
+
+export type HealthConsequence =
+  | { type: "energy_overload"; date: string; plannedEnergy: number; capacity: number }
+  | { type: "recovery_debt"; date: string; sleepDeficitH: number };
+
+export const healthConsequences = (tasks: Task[], log: any, _limit = 480): HealthConsequence[] => {
+  const out: HealthConsequence[] = [];
+  const today = new Date().toISOString().slice(0, 10);
+  const cap = dailyCapacity(log);
+  const load = energyLoad(tasks, today);
+  if (load > cap) out.push({ type: "energy_overload", date: today, plannedEnergy: load, capacity: cap });
+  const deficit = 8 - (log?.sleepHours ?? 8);
+  if (deficit > 1.5) out.push({ type: "recovery_debt", date: today, sleepDeficitH: +deficit.toFixed(1) });
+  return out;
+};

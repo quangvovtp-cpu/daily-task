@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import * as api from "../../api/client";
 
-const today = () => new Date().toISOString().slice(0, 10);
 
 export default function CheckIn() {
   const [f, setF] = useState({ sleepHours: 7, sleepQuality: 3, steps: 0, exerciseMin: 0, waterMl: 0, mealsQuality: 3, mood: 3, stress: 3 });

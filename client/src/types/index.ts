@@ -36,3 +36,6 @@ export interface Task {
   habitStack?: string;
   nextAction?: string;
 }
+
+export type ISODate = string;
+export type ISODateTime = string;
