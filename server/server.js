@@ -38,7 +38,7 @@ async function initMongo(){
     async create(b){ const cid=b.categoryId||(await catM.findOne())?.id;
       const t=await taskM.create({id:uid(),categoryId:cid,title:b.title||"New task",note:b.note,status:"todo",
         priority:b.priority||"medium",date:b.date||new Date().toISOString().slice(0,10),startTime:b.startTime,dueAt:b.dueAt,
-        estimateMin:b.estimateMin||60,subtasks:(b.subtasks||[]).map(s=>({sid:s.id,title:s.title,done:s.done})),
+        estimateMin:b.estimateMin||60,energyCost:b.energyCost||3,subtasks:(b.subtasks||[]).map(s=>({sid:s.id,title:s.title,done:s.done})),
         dependsOn:b.dependsOn||[],timeEntries:[],createdAt:now(),updatedAt:now()});
       return mapT(t.toObject()); },
     async patch(id,b){ const t=await taskM.findOne({id}); if(!t) return {__404:true};
@@ -47,7 +47,7 @@ async function initMongo(){
       const wasDone=t.status==="done";
       if(b.subtasks) t.subtasks=b.subtasks.map(s=>({sid:s.id,title:s.title,done:s.done}));
       if(b.timeEntries) t.timeEntries=b.timeEntries;
-      ["title","note","status","priority","date","startTime","dueAt","estimateMin","categoryId"].forEach(k=>{if(b[k]!==undefined)t[k]=b[k];});
+      ["title","note","status","priority","date","startTime","dueAt","estimateMin","categoryId","energyCost","nextAction","habitStack"].forEach(k=>{if(b[k]!==undefined)t[k]=b[k];});
       t.updatedAt=now(); await t.save();
       if(t.status==="done"&&!wasDone) await resM.create({id:uid(),taskId:t.id,categoryId:t.categoryId,outcome:"completed",
         completedAt:now(),estimateMin:t.estimateMin,actualMin:Math.round(totalMin(t.timeEntries)),onTime:t.dueAt?new Date()<=new Date(t.dueAt):true});
@@ -67,7 +67,7 @@ function initFile(){
     async getAll(){return cache;},
     async create(b){const t={id:uid(),categoryId:b.categoryId||cache.categories[0].id,title:b.title||"New task",note:b.note,status:"todo",
       priority:b.priority||"medium",date:b.date||new Date().toISOString().slice(0,10),startTime:b.startTime,dueAt:b.dueAt,
-      estimateMin:b.estimateMin||60,subtasks:b.subtasks||[],dependsOn:b.dependsOn||[],timeEntries:[],createdAt:now(),updatedAt:now()};
+      estimateMin:b.estimateMin||60,energyCost:b.energyCost||3,subtasks:b.subtasks||[],dependsOn:b.dependsOn||[],timeEntries:[],createdAt:now(),updatedAt:now()};
       cache.tasks.push(t);p();return t;},
     async patch(id,b){const t=cache.tasks.find(x=>x.id===id);if(!t)return{__404:true};const wasDone=t.status==="done";
       if(b.status==="doing"){const blocked=t.dependsOn.filter(x=>{const pp=cache.tasks.find(y=>y.id===x);return pp&&pp.status!=="done";});if(blocked.length)return{__409:true,blocked};}

@@ -29,3 +29,10 @@ export interface HealthLog {
   mood: 1|2|3|4|5; stress: 1|2|3|4|5;
   createdAt: ISODateTime;
 }
+
+export interface Task {
+  energyCost?: 1|2|3|4|5;
+  circadianSlot?: "peak"|"trough"|"recovery";
+  habitStack?: string;
+  nextAction?: string;
+}
