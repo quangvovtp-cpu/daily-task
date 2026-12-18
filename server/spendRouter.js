@@ -16,6 +16,7 @@ const sums = es => {
   return { expense, income, net: income - expense };
 };
 async function seed(ws, date) {
+  if (ws !== "owner") return;
   if (await Spend.countDocuments({ workspaceId: ws, date }) === 0) {
     const base = [
       { label: "Cà phê", category: "food", amount: 35, kind: "expense" },

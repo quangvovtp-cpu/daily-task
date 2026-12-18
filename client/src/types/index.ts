@@ -52,3 +52,5 @@ export interface HealthLog { caloriesKcal?: number; mealsCount?: number; }
 export interface Workspace { id: string; nickname: string; kind: "owner" | "guest"; createdAt: string; lastSeen: string;
   tasks?: number; health?: number; spends?: number; results?: number; }
 export interface RequestRec { id: string; ts: string; method: string; path: string; ws: string; feature: string; category: string; status: number; ms: number; origin?: string; }
+
+export interface Workspace { key?: string; }

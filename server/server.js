@@ -14,6 +14,7 @@ app.use(MET.middleware);
 
 const uid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
+const keyFor = nick => crypto.createHash("sha256").update(String(nick).toLowerCase().trim() + "::daily-task").digest("hex");
 const totalMin = es => es.reduce((s, e) => s + Math.max(0, ((e.endedAt ? new Date(e.endedAt) : new Date()) - new Date(e.startedAt)) / 60000), 0);
 const seedCats = ws => [{ id: uid(), workspaceId: ws, name: "Work", color: "#f59e0b" }, { id: uid(), workspaceId: ws, name: "Personal", color: "#6366f1" }];
 
@@ -36,7 +37,7 @@ async function initMongo() {
   await mongoose.connect(process.env.MONGODB_URI);
   MET.attach(mongoose);
   const S = mongoose.Schema;
-  WS = mongoose.model("Workspace", new S({ id: String, nickname: String, kind: String, createdAt: String, lastSeen: String }, { collection: "workspaces" }));
+  WS = mongoose.model("Workspace", new S({ id: String, nickname: String, key: String, kind: String, createdAt: String, lastSeen: String }, { collection: "workspaces" }));
   const catM = mongoose.model("Category", new S({ id: String, workspaceId: String, name: String, color: String }, { collection: "categories" }));
   const taskM = mongoose.model("Task", new S({ id: String, workspaceId: String, categoryId: String, title: String, note: String, status: String, priority: String, date: String, startTime: String, dueAt: String, estimateMin: Number, energyCost: Number, subtasks: [{ sid: String, title: String, done: Boolean }], dependsOn: [String], timeEntries: [{ startedAt: String, endedAt: String }], createdAt: String, updatedAt: String }, { collection: "tasks" }));
   const resM = mongoose.model("Result", new S({ id: String, workspaceId: String, taskId: String, categoryId: String, outcome: String, completedAt: String, estimateMin: Number, actualMin: Number, onTime: Boolean, note: String }, { collection: "results" }));
@@ -44,6 +45,10 @@ async function initMongo() {
   models = { mongoose, catM, taskM, resM, setM };
   app.use("/api", require("./healthRouter"));
   app.use("/api", require("./spendRouter"));
+  // guest data starts at zero: remove demo seeds for non-owner
+  const SP = mongoose.model("Spend");
+  await SP.deleteMany({ workspaceId: { $ne: "owner" }, label: { $in: ["Cà phê", "Xe bus", "Ăn trưa"] } });
+  await SP.updateMany({ workspaceId: { $ne: "owner" }, label: "Quick" }, { amount: 0 });
 
   const getSet = async ws => { let s = await setM.findOne({ key: "app:" + ws }); if (!s) s = await setM.create({ key: "app:" + ws, val: { dailyLimitMin: 480 } }); return s; };
   const ensureCats = async ws => { if (await catM.countDocuments({ workspaceId: ws }) === 0) await catM.insertMany(seedCats(ws)); };
@@ -87,15 +92,17 @@ function initFile() {
   console.log("📄 File mode (db.json)");
 }
 
-// touch workspace lastSeen (auto-create owner/guest doc)
 app.use((req, _res, next) => {
-  if (WS) WS.updateOne({ id: req.ws }, { $set: { lastSeen: now() }, $setOnInsert: { id: req.ws, nickname: req.ws === "owner" ? "Stevie" : "Guest", kind: req.ws === "owner" ? "owner" : "guest", createdAt: now() } }, { upsert: true }).catch(() => {});
+  if (WS) WS.updateOne({ id: req.ws }, { $set: { lastSeen: now() }, $setOnInsert: { id: req.ws, nickname: req.ws === "owner" ? "Stevie" : "Guest", key: keyFor(req.ws), kind: req.ws === "owner" ? "owner" : "guest", createdAt: now() } }, { upsert: true }).catch(() => {});
   next();
 });
 
 app.post("/api/workspaces", async (q, r) => {
-  if (!WS) return r.status(201).json({ id: uid(), nickname: q.body.nickname || "Guest", kind: "guest", createdAt: now(), lastSeen: now() });
-  const doc = await WS.create({ id: uid(), nickname: String(q.body.nickname || "Guest").slice(0, 40), kind: "guest", createdAt: now(), lastSeen: now() });
+  const nick = String(q.body.nickname || "Guest").trim().slice(0, 40) || "Guest";
+  const key = keyFor(nick);
+  const id = "ws_" + key.slice(0, 12);
+  if (!WS) return r.status(201).json({ id, key, nickname: nick, kind: "guest", createdAt: now(), lastSeen: now() });
+  const doc = await WS.findOneAndUpdate({ id }, { $set: { nickname: nick, key, lastSeen: now() }, $setOnInsert: { id, kind: "guest", createdAt: now() } }, { upsert: true, returnDocument: "after" });
   r.status(201).json(doc);
 });
 app.get("/api/workspaces", async (_q, r) => r.json(WS ? await WS.find({}).sort({ lastSeen: -1 }) : []));
