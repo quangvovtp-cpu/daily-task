@@ -2,6 +2,9 @@ import { useEffect, useMemo, useState } from "react";
 import { RefreshCw, Shield, Search } from "lucide-react";
 import * as api from "../api/client";
 import { useLang } from "../store/useLang";
+import ConnectionPanel from "../components/admin/ConnectionPanel";
+import UserInspector from "../components/admin/UserInspector";
+import AuditTrail from "../components/admin/AuditTrail";
 import type { Workspace, RequestRec } from "../types";
 const FEATURES = ["tasks", "health", "spend", "settings", "identity", "admin", "other"];
 const CATS = ["read", "create", "update", "delete", "other"];
@@ -10,9 +13,7 @@ export default function Admin() {
   const t = useLang(s => s.t);
   const [ws, setWs] = useState<Workspace[]>([]);
   const [recs, setRecs] = useState<RequestRec[]>([]);
-  const [feature, setFeature] = useState("");
-  const [category, setCategory] = useState("");
-  const [q, setQ] = useState("");
+  const [feature, setFeature] = useState(""); const [category, setCategory] = useState(""); const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
   const pull = async () => {
     setBusy(true);
@@ -28,6 +29,11 @@ export default function Admin() {
         <h1 className="text-2xl font-bold flex items-center gap-2"><Shield size={22} className="text-amber-500" /> {t("admin")}</h1>
         <button onClick={pull} disabled={busy} className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-black text-white disabled:opacity-50"><RefreshCw size={14} className={busy ? "animate-spin" : ""} /> {t("refresh")}</button>
       </div>
+
+      <ConnectionPanel />
+      <UserInspector ws={ws} />
+      <AuditTrail ws={ws} />
+
       <div className="rounded-2xl border border-gray-100 bg-white p-4 min-w-0 overflow-x-auto">
         <p className="text-sm font-semibold mb-2">{t("workspaces")} ({ws.length})</p>
         <table className="w-full text-xs min-w-[640px]">
@@ -47,6 +53,7 @@ export default function Admin() {
           </tbody>
         </table>
       </div>
+
       <div className="rounded-2xl border border-gray-100 bg-white p-4 min-w-0 space-y-3">
         <p className="text-sm font-semibold">{t("requests")}</p>
         <div className="flex flex-wrap gap-1.5 min-w-0">

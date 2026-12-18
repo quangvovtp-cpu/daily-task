@@ -5,6 +5,10 @@ const path = require("path");
 const crypto = require("crypto");
 const MET = require("./metrics");
 
+const MILESTONES = [];
+const mark = name => MILESTONES.push({ name, ts: new Date().toISOString() });
+mark("process:start");
+
 const app = express();
 const ALLOWED = ["http://localhost:5173", "http://127.0.0.1:5173", process.env.ALLOWED_ORIGIN].filter(Boolean);
 app.use(cors({ origin: (o, cb) => (!o || ALLOWED.includes(o) || process.env.NODE_ENV !== "production") ? cb(null, true) : cb(new Error("CORS")) }));
@@ -15,11 +19,26 @@ app.use(MET.middleware);
 const uid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 const keyFor = nick => crypto.createHash("sha256").update(String(nick).toLowerCase().trim() + "::daily-task").digest("hex");
+const featureOf = p => p.startsWith("/api/tasks") ? "tasks" : p.startsWith("/api/health") ? "health" : p.startsWith("/api/spend") ? "spend" : p.startsWith("/api/settings") ? "settings" : p.startsWith("/api/workspaces") ? "identity" : (p.startsWith("/api/metrics") || p.startsWith("/api/admin")) ? "admin" : "other";
+const categoryOf = m => m === "GET" ? "read" : m === "POST" ? "create" : (m === "PATCH" || m === "PUT") ? "update" : m === "DELETE" ? "delete" : "other";
 const totalMin = es => es.reduce((s, e) => s + Math.max(0, ((e.endedAt ? new Date(e.endedAt) : new Date()) - new Date(e.startedAt)) / 60000), 0);
 const seedCats = ws => [{ id: uid(), workspaceId: ws, name: "Work", color: "#f59e0b" }, { id: uid(), workspaceId: ws, name: "Personal", color: "#6366f1" }];
 
-let store; let WS = null; let models = null;
+let store; let WS = null; let Audit = null; let models = null;
 const USE_MONGO = !!process.env.MONGODB_URI;
+
+// AUDIT: ghi lại MỌI thao tác ghi (ai nhập gì)
+app.use((req, res, next) => {
+  if (["POST", "PATCH", "PUT", "DELETE"].includes(req.method)) {
+    const t0 = Date.now(); const body = req.body; const p = req.originalUrl.split("?")[0];
+    res.on("finish", () => {
+      const base = { id: uid(), ts: now(), ws: req.ws, feature: featureOf(p), category: categoryOf(req.method), method: req.method, path: p, status: res.statusCode, ms: Date.now() - t0, body };
+      const nickP = WS ? WS.findOne({ id: req.ws }).then(w => (w && w.nickname) || req.ws).catch(() => req.ws) : Promise.resolve(req.ws);
+      nickP.then(nickname => { if (Audit) Audit.create({ ...base, nickname }).catch(() => {}); });
+    });
+  }
+  next();
+});
 
 const mapT = t => ({
   id: t.id || uid(), title: typeof t.title === "string" ? t.title : "Untitled", note: t.note || "",
@@ -33,22 +52,27 @@ const mapT = t => ({
 });
 
 async function initMongo() {
+  mark("mongo:connect:start");
   const mongoose = require("mongoose");
   await mongoose.connect(process.env.MONGODB_URI);
+  mark("mongo:connect:ok");
   MET.attach(mongoose);
   const S = mongoose.Schema;
   WS = mongoose.model("Workspace", new S({ id: String, nickname: String, key: String, kind: String, createdAt: String, lastSeen: String }, { collection: "workspaces" }));
+  Audit = mongoose.model("Audit", new S({ id: String, ts: String, ws: String, nickname: String, feature: String, category: String, method: String, path: String, status: Number, ms: Number, body: S.Types.Mixed }, { collection: "auditlogs" }));
   const catM = mongoose.model("Category", new S({ id: String, workspaceId: String, name: String, color: String }, { collection: "categories" }));
   const taskM = mongoose.model("Task", new S({ id: String, workspaceId: String, categoryId: String, title: String, note: String, status: String, priority: String, date: String, startTime: String, dueAt: String, estimateMin: Number, energyCost: Number, subtasks: [{ sid: String, title: String, done: Boolean }], dependsOn: [String], timeEntries: [{ startedAt: String, endedAt: String }], createdAt: String, updatedAt: String }, { collection: "tasks" }));
   const resM = mongoose.model("Result", new S({ id: String, workspaceId: String, taskId: String, categoryId: String, outcome: String, completedAt: String, estimateMin: Number, actualMin: Number, onTime: Boolean, note: String }, { collection: "results" }));
   const setM = mongoose.model("Setting", new S({ key: String, val: S.Types.Mixed }, { collection: "settings" }));
   models = { mongoose, catM, taskM, resM, setM };
+  mark("models:ready");
   app.use("/api", require("./healthRouter"));
   app.use("/api", require("./spendRouter"));
-  // guest data starts at zero: remove demo seeds for non-owner
+  mark("routers:mounted");
   const SP = mongoose.model("Spend");
   await SP.deleteMany({ workspaceId: { $ne: "owner" }, label: { $in: ["Cà phê", "Xe bus", "Ăn trưa"] } });
   await SP.updateMany({ workspaceId: { $ne: "owner" }, label: "Quick" }, { amount: 0 });
+  mark("guest:zeroed");
 
   const getSet = async ws => { let s = await setM.findOne({ key: "app:" + ws }); if (!s) s = await setM.create({ key: "app:" + ws, val: { dailyLimitMin: 480 } }); return s; };
   const ensureCats = async ws => { if (await catM.countDocuments({ workspaceId: ws }) === 0) await catM.insertMany(seedCats(ws)); };
@@ -74,6 +98,7 @@ async function initMongo() {
 }
 
 function initFile() {
+  mark("file:init");
   const DB = path.join(__dirname, "db.json"); let cache = null, dirty = false, timer = null;
   const w = () => { const tmp = DB + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(cache, null, 2)); fs.renameSync(tmp, DB); dirty = false; };
   const p = () => { dirty = true; clearTimeout(timer); timer = setTimeout(w, 300); };
@@ -99,8 +124,7 @@ app.use((req, _res, next) => {
 
 app.post("/api/workspaces", async (q, r) => {
   const nick = String(q.body.nickname || "Guest").trim().slice(0, 40) || "Guest";
-  const key = keyFor(nick);
-  const id = "ws_" + key.slice(0, 12);
+  const key = keyFor(nick); const id = "ws_" + key.slice(0, 12);
   if (!WS) return r.status(201).json({ id, key, nickname: nick, kind: "guest", createdAt: now(), lastSeen: now() });
   const doc = await WS.findOneAndUpdate({ id }, { $set: { nickname: nick, key, lastSeen: now() }, $setOnInsert: { id, kind: "guest", createdAt: now() } }, { upsert: true, returnDocument: "after" });
   r.status(201).json(doc);
@@ -118,6 +142,47 @@ app.get("/api/admin/overview", async (_q, r) => {
   }
   r.json(out);
 });
+app.get("/api/admin/audit", async (q, r) => {
+  if (!Audit) return r.json({ total: 0, items: [] });
+  const { ws, feature, category, q: qq, limit = 100 } = q.query;
+  const filter = {};
+  if (ws) filter.ws = ws; if (feature) filter.feature = feature; if (category) filter.category = category;
+  let items = await Audit.find(filter).sort({ ts: -1 }).limit(+limit);
+  if (qq) items = items.filter(x => (x.path || "").includes(qq) || JSON.stringify(x.body || {}).includes(qq) || (x.nickname || "").includes(qq));
+  r.json({ total: items.length, items });
+});
+app.get("/api/admin/user/:id/data", async (q, r) => {
+  if (!models) return r.json({ workspace: null, tasks: [], healthlogs: [], spends: [], results: [] });
+  const { mongoose, taskM, resM } = models;
+  const id = q.params.id;
+  const HL = mongoose.model("HealthLog"), SP = mongoose.model("Spend");
+  const w = WS ? await WS.findOne({ id }) : null;
+  const [t, h, sp, re] = await Promise.all([
+    taskM.find({ workspaceId: id }).sort({ updatedAt: -1 }).limit(100),
+    HL.find({ workspaceId: id }).sort({ createdAt: -1 }).limit(50),
+    SP.find({ workspaceId: id }).sort({ order: 1 }).limit(100),
+    resM.find({ workspaceId: id }).sort({ completedAt: -1 }).limit(50),
+  ]);
+  r.json({ workspace: w, tasks: t.map(mapT), healthlogs: h, spends: sp, results: re });
+});
+app.get("/api/admin/connection", async (q, r) => {
+  const t0 = Date.now();
+  let ping = { ok: !USE_MONGO, ms: 0 };
+  let counts = { tasks: 0, health: 0, spend: 0 };
+  if (models) {
+    const s = Date.now();
+    try { await models.mongoose.connection.db.command({ ping: 1 }); ping = { ok: true, ms: Date.now() - s }; } catch (e) { ping = { ok: false, ms: Date.now() - s }; }
+    const HL = models.mongoose.model("HealthLog"), SP = models.mongoose.model("Spend");
+    counts = { tasks: await models.taskM.countDocuments({}), health: await HL.countDocuments({}), spend: await SP.countDocuments({}) };
+  }
+  const hops = [
+    { name: "UI Browser → REST API", ok: true, ms: 0, detail: "request received" },
+    { name: "REST API → workspace", ok: !!q.ws, ms: 0, detail: q.ws },
+    { name: "Node host → DB ping", ok: ping.ok, ms: ping.ms, detail: USE_MONGO ? "atlas" : "file" },
+    { name: "DB → collections", ok: ping.ok, ms: 0, detail: `tasks=${counts.tasks} health=${counts.health} spend=${counts.spend}` },
+  ];
+  r.json({ milestones: MILESTONES, hops, uptimeSec: Math.round(process.uptime()), node: process.version, db: USE_MONGO ? "mongodb" : "file", probeMs: Date.now() - t0 });
+});
 
 app.get("/api/ping", (_q, r) => r.json({ ok: true, ts: Date.now() }));
 app.get("/api/health", async (q, r) => { const d = await store.getAll(q.ws); r.json({ ok: true, db: USE_MONGO ? "mongodb" : "file", tasks: d.tasks.length, time: now() }); });
@@ -134,6 +199,6 @@ app.use("/api/metrics", MET.router);
 
 const PORT = process.env.PORT || 3001;
 (async () => {
-  try { USE_MONGO ? await initMongo() : initFile(); } catch (e) { console.error("❌ DB init fail:", e.message); process.exit(1); }
-  app.listen(PORT, "0.0.0.0", () => console.log(`✅ Server :${PORT} | DB=${USE_MONGO ? "MongoDB Atlas" : "file"}`));
+  try { USE_MONGO ? await initMongo() : initFile(); } catch (e) { console.error("❌ DB init fail:", e.message); mark("db:fail"); process.exit(1); }
+  app.listen(PORT, "0.0.0.0", () => { mark("server:listen"); console.log(`✅ Server :${PORT} | DB=${USE_MONGO ? "MongoDB Atlas" : "file"}`); });
 })();

@@ -54,3 +54,13 @@ export interface Workspace { id: string; nickname: string; kind: "owner" | "gues
 export interface RequestRec { id: string; ts: string; method: string; path: string; ws: string; feature: string; category: string; status: number; ms: number; origin?: string; }
 
 export interface Workspace { key?: string; }
+
+export interface AuditRec { id: string; ts: string; ws: string; nickname: string; feature: string; category: string; method: string; path: string; status: number; ms: number; body: any; }
+export interface ConnectionHop { name: string; ok: boolean; ms: number; detail: string; }
+export interface ConnectionProbe { milestones: { name: string; ts: string }[]; hops: ConnectionHop[]; uptimeSec: number; node: string; db: string; probeMs: number; }
+export interface UserData { workspace: any; tasks: any[]; healthlogs: any[]; spends: any[]; results: any[]; }
+
+export interface AuditRec { id: string; ts: string; ws: string; nickname: string; feature: string; category: string; method: string; path: string; status: number; ms: number; body: any; }
+export interface ConnectionHop { name: string; ok: boolean; ms: number; detail: string; }
+export interface ConnectionProbe { milestones: { name: string; ts: string }[]; hops: ConnectionHop[]; uptimeSec: number; node: string; db: string; probeMs: number; }
+export interface UserData { workspace: any; tasks: any[]; healthlogs: any[]; spends: any[]; results: any[]; }
