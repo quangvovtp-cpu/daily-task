@@ -11,7 +11,7 @@ mark("process:start");
 
 const app = express();
 const ALLOWED = ["http://localhost:5173", "http://127.0.0.1:5173", process.env.ALLOWED_ORIGIN].filter(Boolean);
-app.use(cors({ origin: (o, cb) => (!o || ALLOWED.includes(o) || process.env.NODE_ENV !== "production") ? cb(null, true) : cb(new Error("CORS")) }));
+app.use(cors({ origin: (o, cb) => { const ok = !o || ALLOWED.includes(o) || /\.github\.io$/.test(o) || process.env.NODE_ENV !== "production"; cb(ok ? null : new Error("CORS"), ok); } }));
 app.use(express.json());
 app.use((req, _res, next) => { req.ws = String(req.headers["x-workspace-id"] || "owner"); next(); });
 app.use(MET.middleware);
@@ -202,3 +202,5 @@ const PORT = process.env.PORT || 3001;
   try { USE_MONGO ? await initMongo() : initFile(); } catch (e) { console.error("❌ DB init fail:", e.message); mark("db:fail"); process.exit(1); }
   app.listen(PORT, "0.0.0.0", () => { mark("server:listen"); console.log(`✅ Server :${PORT} | DB=${USE_MONGO ? "MongoDB Atlas" : "file"}`); });
 })();
+
+app.get("/api/debug", (q, r) => r.json({ node: process.version, pid: process.pid, uptimeSec: Math.round(process.uptime()), db: USE_MONGO ? "mongodb" : "file", ws: q.ws, milestones: MILESTONES.length }));
