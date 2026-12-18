@@ -25,7 +25,7 @@ export default function ConnectionPanel() {
   }, []);
 
   useEffect(() => { pull(); }, [pull]);
-  useEffect(() => { if (!auto) return; const id = setInterval(pull, 5000); return () => clearInterval(id); }, [auto, pull]);
+  useEffect(() => { if (!auto) return; const id = setInterval(() => { if (!document.hidden) pull(); }, 8000); return () => clearInterval(id); }, [auto, pull]);
 
   const copy = async () => {
     if (!p) return;
