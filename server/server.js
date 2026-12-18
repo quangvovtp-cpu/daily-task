@@ -248,3 +248,15 @@ app.delete("/api/health-log", async (q, r) => {
   const out = await HL.deleteMany({ workspaceId: q.ws, date });
   r.json({ ok: true, deleted: out.deletedCount });
 });
+
+app.post("/api/auth/login", async (q, r) => {
+  const nick = String(q.body?.nickname || "").trim().slice(0, 40);
+  const pw = String(q.body?.password || "");
+  if (!nick) return r.status(400).json({ error: "nickname_required" });
+  const ADMIN_KEY = process.env.ADMIN_KEY || "";
+  if (ADMIN_KEY && pw === ADMIN_KEY) {
+    if (WS) await WS.updateOne({ id: "owner" }, { $set: { lastSeen: now() }, $setOnInsert: { id: "owner", nickname: nick, kind: "owner", createdAt: now(), key: keyFor(nick) } }, { upsert: true });
+    return r.json({ id: "owner", nickname: nick, kind: "owner", key: keyFor(nick), createdAt: now(), lastSeen: now() });
+  }
+  return r.status(401).json({ error: "invalid_admin_password" });
+});

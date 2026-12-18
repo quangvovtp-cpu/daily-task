@@ -132,3 +132,6 @@ export const fetchHealthLogs = () => request("/api/health-logs");
 export const deleteHealthLog = (date: string) => request(`/api/health-log${qs({ date })}`, { method: "DELETE" });
 export const renameWorkspace = (id: string, nickname: string) =>
   request(`/api/workspaces/${encodeURIComponent(id)}`, json("PATCH", { nickname }));
+
+export const authLogin = (nickname: string, password: string) =>
+  request("/api/auth/login", json("POST", { nickname, password }), { retries: 0, timeout: 15000 });

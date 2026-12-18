@@ -10,7 +10,7 @@ export default function IdentityChip() {
   return (
     <span className="inline-flex items-center gap-1.5 text-[10px] px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-100 max-w-full">
       <span className="w-1.5 h-1.5 rounded-full shrink-0" style={{ background: "var(--emerald)" }} />
-      <span className="truncate">{t("space_title", { name: nickname || "Guest" })}</span>
+      <span className="truncate">{nickname ? `${nickname} · ${t("space")}` : t("space")}</span>
     </span>
   );
 }

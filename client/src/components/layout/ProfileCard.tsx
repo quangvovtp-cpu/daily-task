@@ -10,7 +10,7 @@ export default function ProfileCard() {
   const kind = useWorkspace(s => s.kind);
   const t = useLang(s => s.t);
   const unread = items.filter(i => !i.read).length;
-  const label = nickname || "Guest";
+  const label = nickname || (kind === "owner" ? "Owner" : "Guest");
   const initial = label.trim().charAt(0).toUpperCase() || "G";
   return (
     <>
@@ -21,10 +21,11 @@ export default function ProfileCard() {
         </div>
         <div className="flex-1 min-w-0">
           <p className="text-sm font-semibold truncate">{label}</p>
-          <p className="text-xs text-gray-400 truncate">{kind === "owner" ? "Owner · Admin" : `${t("you")} · ${t("space")}`}</p>
+          <p className="text-xs text-gray-400 truncate">
+            {kind === "owner" ? "Owner · Admin" : `${t("you")} · ${t("space")}`}
+          </p>
         </div>
-        <button onClick={toggle} title={t("theme")}
-          className={`w-9 h-9 grid place-items-center rounded-xl shrink-0 ${enabled ? "bg-amber-100 text-amber-600" : "bg-gray-100 text-gray-400"}`}>
+        <button onClick={toggle} className={`w-9 h-9 grid place-items-center rounded-xl shrink-0 ${enabled ? "bg-amber-100 text-amber-600" : "bg-gray-100 text-gray-400"}`}>
           {enabled ? <Bell size={16} /> : <BellOff size={16} />}
         </button>
         <button onClick={() => setOpen(true)} className="relative w-9 h-9 grid place-items-center rounded-xl bg-gray-100 text-gray-500 shrink-0">

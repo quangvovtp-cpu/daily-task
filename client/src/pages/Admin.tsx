@@ -13,7 +13,7 @@ const CATS = ["read", "create", "update", "delete", "other"];
 const CAT_COLOR: Record<string, string> = { read: "var(--sky)", create: "var(--emerald)", update: "var(--amber)", delete: "var(--rose)", other: "var(--violet)" };
 export default function Admin() {
   const t = useLang(s => s.t);
-  const nickname = useWorkspace(s => s.nickname);
+  const nickname = useWorkspace(s => s.nickname) || "Guest";
   const [ws, setWs] = useState<Workspace[]>([]);
   const [recs, setRecs] = useState<RequestRec[]>([]);
   const [feature, setFeature] = useState(""); const [category, setCategory] = useState(""); const [q, setQ] = useState("");
