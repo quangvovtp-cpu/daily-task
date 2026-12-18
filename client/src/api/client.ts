@@ -135,3 +135,7 @@ export const renameWorkspace = (id: string, nickname: string) =>
 
 export const authLogin = (nickname: string, password: string) =>
   request("/api/auth/login", json("POST", { nickname, password }), { retries: 0, timeout: 15000 });
+export const meHistory = (range: string) => request(`/api/me/history?range=${range}`);
+export const adminHistory = (range: string) => request(`/api/admin/history?range=${range}`);
+export const meOffers = () => request("/api/me/offers");
+export const adminOffers = () => request("/api/admin/offers");

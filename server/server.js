@@ -260,3 +260,95 @@ app.post("/api/auth/login", async (q, r) => {
   }
   return r.status(401).json({ error: "invalid_admin_password" });
 });
+
+/* ---------- HISTORY: gộp mọi luồng dữ liệu theo bucket ngày/tuần/tháng/năm ---------- */
+const bucketKey = (d, range) => {
+  const s = String(d || "");
+  const dt = new Date(s);
+  if (isNaN(dt.getTime())) return "";
+  if (range === "year") return String(dt.getUTCFullYear());
+  if (range === "month") return s.slice(0, 7);
+  if (range === "week") { const day = (dt.getUTCDay() + 6) % 7; const mon = new Date(dt); mon.setUTCDate(dt.getUTCDate() - day); return mon.toISOString().slice(0, 10); }
+  return s.slice(0, 10);
+};
+const rangeBuckets = (range) => {
+  const out = []; const now = new Date();
+  if (range === "day") { for (let i = 13; i >= 0; i--) { const d = new Date(now); d.setUTCDate(now.getUTCDate() - i); out.push(d.toISOString().slice(0, 10)); } }
+  else if (range === "week") { for (let i = 11; i >= 0; i--) { const d = new Date(now); d.setUTCDate(now.getUTCDate() - i * 7); const day = (d.getUTCDay() + 6) % 7; d.setUTCDate(d.getUTCDate() - day); out.push(d.toISOString().slice(0, 10)); } }
+  else if (range === "month") { for (let i = 11; i >= 0; i--) { const d = new Date(now); d.setUTCMonth(now.getUTCMonth() - i); out.push(d.toISOString().slice(0, 7)); } }
+  else { for (let i = 4; i >= 0; i--) out.push(String(now.getUTCFullYear() - i)); }
+  return out;
+};
+async function historyFor(ws, range) {
+  const buckets = rangeBuckets(range);
+  const idx = {}; buckets.forEach((k, i) => { idx[k] = i; });
+  const ser = buckets.map(k => ({ key: k, tasks: 0, done: 0, onTime: 0, checkins: 0, sleep: 0, water: 0, steps: 0, cal: 0, spend: 0, income: 0, req: 0 }));
+  if (!models) return { range, buckets, series: ser };
+  const { mongoose, taskM, resM } = models;
+  const HL = mongoose.model("HealthLog"), SP = mongoose.model("Spend");
+  const [tasks, results, logs, spends] = await Promise.all([
+    taskM.find({ workspaceId: ws }).select("createdAt date").lean(),
+    resM.find({ workspaceId: ws }).select("completedAt onTime").lean(),
+    HL.find({ workspaceId: ws }).select("date sleepHours waterMl steps caloriesKcal").lean(),
+    SP.find({ workspaceId: ws }).select("date amount kind").lean(),
+  ]);
+  for (const x of tasks) { const i = idx[bucketKey(x.createdAt || x.date, range)]; if (i !== undefined) ser[i].tasks++; }
+  for (const x of results) { const i = idx[bucketKey(x.completedAt, range)]; if (i !== undefined) { ser[i].done++; if (x.onTime) ser[i].onTime++; } }
+  for (const x of logs) { const i = idx[bucketKey(x.date, range)]; if (i !== undefined) { ser[i].checkins++; ser[i].sleep += x.sleepHours || 0; ser[i].water += x.waterMl || 0; ser[i].steps += x.steps || 0; ser[i].cal += x.caloriesKcal || 0; } }
+  for (const x of spends) { const i = idx[bucketKey(x.date, range)]; if (i !== undefined) { if (x.kind === "income") ser[i].income += x.amount || 0; else ser[i].spend += x.amount || 0; } }
+  try { const AR = mongoose.model("ApiRequest"); const reqs = await AR.find({ ws }).select("ts").lean(); for (const x of reqs) { const i = idx[bucketKey(x.ts, range)]; if (i !== undefined) ser[i].req++; } } catch {}
+  return { range, buckets, series: ser };
+}
+app.get("/api/me/history", async (q, r) => { r.json(await historyFor(q.ws, String(q.query.range || "day"))); });
+app.get("/api/admin/history", async (q, r) => {
+  if (!WS || !models) return r.json({ range: String(q.query.range || "day"), rows: [] });
+  const range = String(q.query.range || "day");
+  const wss = await WS.find({}).sort({ lastSeen: -1 }).limit(50);
+  const rows = [];
+  for (const w of wss) {
+    const h = await historyFor(w.id, range);
+    const tot = h.series.reduce((a, s) => ({ tasks: a.tasks + s.tasks, done: a.done + s.done, onTime: a.onTime + s.onTime, checkins: a.checkins + s.checkins, spend: a.spend + s.spend, income: a.income + s.income, req: a.req + s.req, sleep: a.sleep + s.sleep }), { tasks: 0, done: 0, onTime: 0, checkins: 0, spend: 0, income: 0, req: 0, sleep: 0 });
+    rows.push({ ws: w.id, nickname: w.nickname, kind: w.kind, totals: { ...tot, sleepAvg: tot.checkins ? +(tot.sleep / tot.checkins).toFixed(1) : 0 }, series: h.series.map(s => s.done) });
+  }
+  r.json({ range, rows });
+});
+
+/* ---------- OFFERS ENGINE: sinh gợi ý cá nhân hoá từ dữ liệu ---------- */
+async function offersFor(ws) {
+  const out = [];
+  if (!models) return out;
+  const { mongoose, taskM } = models;
+  const HL = mongoose.model("HealthLog"), SP = mongoose.model("Spend");
+  const today = new Date().toISOString().slice(0, 10);
+  const [log, logs, spends, tasks] = await Promise.all([
+    HL.findOne({ workspaceId: ws, date: today }).lean(),
+    HL.find({ workspaceId: ws }).sort({ date: -1 }).limit(7).lean(),
+    SP.find({ workspaceId: ws, date: today }).lean(),
+    taskM.find({ workspaceId: ws }).lean(),
+  ]);
+  const spend = spends.filter(s => s.kind !== "income").reduce((a, s) => a + (s.amount || 0), 0);
+  const byCat = {}; spends.filter(s => s.kind !== "income").forEach(s => { byCat[s.category] = (byCat[s.category] || 0) + (s.amount || 0); });
+  const avgSleep = logs.length ? +(logs.reduce((a, l) => a + (l.sleepHours || 0), 0) / logs.length).toFixed(1) : 0;
+  const overdue = tasks.filter(x => x.status !== "done" && x.dueAt && new Date(x.dueAt) < new Date());
+  const stalled = tasks.filter(x => x.status === "doing" && x.updatedAt && (Date.now() - new Date(x.updatedAt)) / 86400000 > 2);
+  if (avgSleep && avgSleep < 7) out.push({ kind: "o_sleep_low", params: { n: avgSleep }, priority: 2 });
+  if (log && (log.waterMl || 0) < 1200) out.push({ kind: "o_water_low", params: { n: 2000 - (log.waterMl || 0) }, priority: 3 });
+  if (log && (log.steps || 0) < 4000) out.push({ kind: "o_steps_low", params: { n: 8000 - (log.steps || 0) }, priority: 3 });
+  if (log && (log.stress || 0) >= 4) out.push({ kind: "o_stress_high", params: { n: log.stress }, priority: 1 });
+  if (log && (log.caloriesKcal || 0) > 2500) out.push({ kind: "o_cal_high", params: { n: log.caloriesKcal }, priority: 3 });
+  if (spend > 200) out.push({ kind: "o_spend_over", params: { n: spend - 200 }, priority: 1 });
+  const top = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
+  if (top && spend > 0 && top[1] / spend > 0.45) out.push({ kind: "o_spend_cat", params: { cat: top[0], pct: Math.round((top[1] / spend) * 100) }, priority: 2 });
+  if (overdue.length) out.push({ kind: "o_tasks_overdue", params: { n: overdue.length }, priority: 1 });
+  if (stalled.length) out.push({ kind: "o_tasks_stalled", params: { t: stalled[0].title || "?", n: Math.floor((Date.now() - new Date(stalled[0].updatedAt)) / 86400000) }, priority: 2 });
+  if (logs.length >= 3) out.push({ kind: "o_streak_good", params: { n: logs.length }, priority: 4 });
+  return out.sort((a, b) => a.priority - b.priority).map((o, i) => ({ id: "of" + i, ...o }));
+}
+app.get("/api/me/offers", async (q, r) => { r.json({ offers: await offersFor(q.ws) }); });
+app.get("/api/admin/offers", async (_q, r) => {
+  if (!WS) return r.json({ rows: [] });
+  const wss = await WS.find({}).sort({ lastSeen: -1 }).limit(50);
+  const rows = [];
+  for (const w of wss) { const o = await offersFor(w.id); rows.push({ ws: w.id, nickname: w.nickname, count: o.length, kinds: o.map(x => x.kind) }); }
+  r.json({ rows });
+});

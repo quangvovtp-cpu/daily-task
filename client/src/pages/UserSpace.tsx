@@ -5,6 +5,8 @@ import { useApp } from "../store/useAppStore";
 import { useSpend } from "../store/useSpend";
 import { useRoute } from "../store/useRoute";
 import { useLang } from "../store/useLang";
+import HistoryPanel from "../components/space/HistoryPanel";
+import OffersPanel from "../components/space/OffersPanel";
 import SpaceProfile from "../components/space/SpaceProfile";
 import { RingGauge, DonutChart } from "../components/health/Donut";
 
@@ -79,6 +81,8 @@ export default function UserSpace() {
       </div>
 
       <SpaceProfile />
+      <OffersPanel />
+      <HistoryPanel />
 
       {empty && (
         <div className="grad-hero rounded-2xl p-4 space-y-3">
