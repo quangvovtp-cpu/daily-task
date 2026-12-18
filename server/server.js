@@ -31,7 +31,26 @@ async function initMongo() {
   const setM = mongoose.model("Setting", new S({ key: String, val: S.Types.Mixed }, { collection: "settings" }));
   if (await catM.countDocuments() === 0) await catM.insertMany(seedCats());
   const getSet = async () => { let s = await setM.findOne({ key: "app" }); if (!s) s = await setM.create({ key: "app", val: { dailyLimitMin: 480 } }); return s; };
-  const mapT = t => ({ createdAt: now(), updatedAt: now(), ...t, subtasks: (t.subtasks || []).map(s => ({ id: s.sid, title: s.title, done: s.done })), timeEntries: t.timeEntries || [], dependsOn: t.dependsOn || [], _id: undefined, __v: undefined });
+  
+  const mapT = t => ({
+    id: t.id || uid(),
+    title: typeof t.title === "string" ? t.title : "Untitled",
+    note: t.note || "",
+    status: ["todo", "doing", "done"].includes(t.status) ? t.status : "todo",
+    priority: ["low", "medium", "high"].includes(t.priority) ? t.priority : "medium",
+    date: t.date || new Date().toISOString().slice(0, 10),
+    startTime: t.startTime || "",
+    dueAt: t.dueAt || "",
+    estimateMin: t.estimateMin || 60,
+    energyCost: t.energyCost || 3,
+    categoryId: t.categoryId || "",
+    subtasks: (t.subtasks || []).map(s => ({ id: s.sid || s.id || uid(), title: s.title || "?", done: !!s.done })),
+    timeEntries: t.timeEntries || [],
+    dependsOn: t.dependsOn || [],
+    createdAt: t.createdAt || now(),
+    updatedAt: t.updatedAt || now(),
+    _id: undefined, __v: undefined
+  });
 
   store = {
     async getAll() { const [c, t, r, s] = await Promise.all([catM.find({}), taskM.find({}), resM.find({}), getSet()]); return { categories: c, tasks: t.map(mapT), results: r, settings: s.val }; },
