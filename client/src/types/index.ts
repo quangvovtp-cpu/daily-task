@@ -46,3 +46,5 @@ export interface SpendEntry {
   amount: number; kind: "expense" | "income"; note?: string; order: number;
   createdAt: ISODateTime; updatedAt: ISODateTime;
 }
+
+export interface HealthLog { caloriesKcal?: number; mealsCount?: number; }

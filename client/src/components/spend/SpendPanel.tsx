@@ -8,7 +8,8 @@ const CAT_COLOR: Record<string, string> = { food: "var(--amber)", transport: "va
 const BUDGET = 200;
 
 export default function SpendPanel() {
-  const { entries, loading, undo, load, adjust, add, update, remove, undoRemove, reorder } = useSpend();
+  const { entries, loading, undo, load, refresh, adjust, add, update, remove, undoRemove, reorder } = useSpend();
+  const [cur, setCur] = useState<"VND" | "USD">(() => (localStorage.getItem("cur") as any) || "VND");
   const [query, setQuery] = useState("");
   const [cat, setCat] = useState("all");
   const [sort, setSort] = useState<"order" | "amount" | "time">("order");
@@ -18,7 +19,11 @@ export default function SpendPanel() {
   const [views, setViews] = useState<{ name: string; cat: string; sort: string }[]>(() => JSON.parse(localStorage.getItem("spendViews") || "[]"));
   const [form, setForm] = useState({ label: "", amount: 20, category: "food", kind: "expense" });
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); const id = setInterval(() => refresh(), 3000); return () => clearInterval(id); }, []);
+  const fmt = (n: number) => cur === "VND" ? `${n}` : `${(n / 25).toFixed(1)}`;
+  const unit = cur === "VND" ? "nghìn ₫" : "$";
+  const toggleCur = () => { const c = cur === "VND" ? "USD" : "VND"; setCur(c); localStorage.setItem("cur", c); };
+
   const expense = entries.filter(e => e.kind !== "income").reduce((s, e) => s + e.amount, 0);
   const income = entries.filter(e => e.kind === "income").reduce((s, e) => s + e.amount, 0);
   const list = useMemo(() => entries
@@ -34,14 +39,16 @@ export default function SpendPanel() {
     <div className="grad-money rounded-2xl p-4 space-y-3 min-w-0 max-w-full">
       <div className="flex justify-between items-center gap-2 min-w-0">
         <p className="text-sm font-semibold truncate">Chi tiêu hôm nay</p>
-        <span className="text-[10px] text-gray-500 shrink-0">nghìn đ</span>
+        <button onClick={toggleCur} className="text-[10px] px-2 py-1 rounded-full bg-black text-white shrink-0">{cur === "VND" ? "₫ → $" : "$ → ₫"}</button>
       </div>
 
       <div className="flex items-center gap-2 min-w-0">
         <button onClick={() => adjust(-1)} className="w-11 h-11 rounded-xl bg-white border border-rose-200 text-rose-600 grid place-items-center shadow-sm active:scale-95 shrink-0"><Minus size={18} /></button>
         <div className="flex-1 text-center min-w-0">
-          <p className="text-3xl font-black truncate" style={{ color: expense > BUDGET ? "var(--rose)" : "var(--ink)" }}>{expense}</p>
-          <p className="text-[10px] text-gray-500 truncate">/ {BUDGET} ngân sách · thu {income}</p>
+          <p className="text-3xl font-black truncate" style={{ color: expense > BUDGET ? "var(--rose)" : "var(--ink)" }}>
+            {fmt(expense)}<span className="text-xs font-normal text-gray-400 ml-1">{unit}</span>
+          </p>
+          <p className="text-[10px] text-gray-500 truncate">/ {fmt(BUDGET)} {unit} ngân sách · thu {fmt(income)} {unit}</p>
         </div>
         <button onClick={() => adjust(1)} className="w-11 h-11 rounded-xl bg-white border border-emerald-200 text-emerald-600 grid place-items-center shadow-sm active:scale-95 shrink-0"><Plus size={18} /></button>
       </div>
@@ -76,7 +83,7 @@ export default function SpendPanel() {
               <p className="text-xs font-medium truncate">{e.label}</p>
               <span className="text-[10px] px-1.5 py-0.5 rounded-full text-white" style={{ background: CAT_COLOR[e.category] }}>{e.category}</span>
             </button>
-            <span className={`text-xs font-bold shrink-0 ${e.kind === "income" ? "text-emerald-600" : "text-gray-700"}`}>{e.kind === "income" ? "+" : "−"}{e.amount}</span>
+            <span className={`text-xs font-bold shrink-0 ${e.kind === "income" ? "text-emerald-600" : "text-gray-700"}`}>{e.kind === "income" ? "+" : "−"}{fmt(e.amount)}<span className="text-[9px] font-normal text-gray-400 ml-0.5">{unit}</span></span>
             <button onClick={() => remove([e.id])} className="text-gray-300 hover:text-rose-500 shrink-0"><Trash2 size={14} /></button>
           </div>
         ))}
@@ -97,7 +104,7 @@ export default function SpendPanel() {
           <div className="w-full max-w-sm h-full bg-white p-4 overflow-y-auto" onClick={e => e.stopPropagation()}>
             <div className="flex justify-between items-center mb-3"><p className="font-semibold text-sm">Chi tiết khoản</p><button onClick={() => setDrawer(null)}><X size={18} /></button></div>
             <label className="block text-xs text-gray-500 mb-2">Tên<input className="w-full mt-1 px-2 py-1.5 border border-gray-200 rounded-lg text-sm" value={drawer.label} placeholder="vd: Cà phê sáng" onChange={e => { setDrawer({ ...drawer, label: e.target.value }); update(drawer.id, { label: e.target.value }); }} /></label>
-            <label className="block text-xs text-gray-500 mb-2">Số tiền<input type="number" className="w-full mt-1 px-2 py-1.5 border border-gray-200 rounded-lg text-sm" value={drawer.amount} placeholder="0" onChange={e => { setDrawer({ ...drawer, amount: +e.target.value }); update(drawer.id, { amount: +e.target.value }); }} /></label>
+            <label className="block text-xs text-gray-500 mb-2">Số tiền ({unit})<input type="number" className="w-full mt-1 px-2 py-1.5 border border-gray-200 rounded-lg text-sm" value={drawer.amount} placeholder="0" onChange={e => { setDrawer({ ...drawer, amount: +e.target.value }); update(drawer.id, { amount: +e.target.value }); }} /></label>
             <label className="block text-xs text-gray-500 mb-2">Loại<select className="w-full mt-1 px-2 py-1.5 border border-gray-200 rounded-lg text-sm" value={drawer.kind} onChange={e => { setDrawer({ ...drawer, kind: e.target.value as any }); update(drawer.id, { kind: e.target.value as any }); }}><option value="expense">Chi</option><option value="income">Thu</option></select></label>
             <label className="block text-xs text-gray-500 mb-2">Nhóm<select className="w-full mt-1 px-2 py-1.5 border border-gray-200 rounded-lg text-sm" value={drawer.category} onChange={e => { setDrawer({ ...drawer, category: e.target.value as any }); update(drawer.id, { category: e.target.value as any }); }}>{CATS.map(c => <option key={c}>{c}</option>)}</select></label>
             <label className="block text-xs text-gray-500 mb-2">Ghi chú<textarea className="w-full mt-1 px-2 py-1.5 border border-gray-200 rounded-lg text-sm" rows={3} value={drawer.note || ""} placeholder="Ghi thêm thông tin..." onChange={e => { setDrawer({ ...drawer, note: e.target.value }); update(drawer.id, { note: e.target.value }); }} /></label>

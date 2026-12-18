@@ -1,39 +1,54 @@
 import { useEffect, useState } from "react";
 import * as api from "../../api/client";
 
+const FIELDS = [
+  { k: "sleepHours", label: "Ngủ", unit: "giờ", max: 14, def: "7" },
+  { k: "sleepQuality", label: "Chất lượng ngủ", unit: "/5", max: 5, def: "3" },
+  { k: "steps", label: "Bước chân", unit: "bước", def: "0" },
+  { k: "exerciseMin", label: "Vận động / chạy", unit: "phút", def: "0" },
+  { k: "waterMl", label: "Nước", unit: "ml", def: "0" },
+  { k: "mealsCount", label: "Số bữa ăn", unit: "bữa", def: "3" },
+  { k: "caloriesKcal", label: "Calo nạp", unit: "kcal", def: "0" },
+  { k: "mealsQuality", label: "Chất lượng ăn", unit: "/5", max: 5, def: "3" },
+  { k: "mood", label: "Tâm trạng", unit: "/5", max: 5, def: "3" },
+  { k: "stress", label: "Căng thẳng", unit: "/5", max: 5, def: "3" },
+] as { k: string; label: string; unit: string; max?: number; def: string }[];
+
 export default function CheckIn() {
-  const [f, setF] = useState({ sleepHours: 7, sleepQuality: 3, steps: 0, exerciseMin: 0, waterMl: 0, mealsQuality: 3, mood: 3, stress: 3 });
+  const [f, setF] = useState<Record<string, string>>(() => Object.fromEntries(FIELDS.map(x => [x.k, x.def])));
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    api.fetchHealthLog().then(({ log }) => { if (log) { setF(log); setSaved(true); } }).catch(() => {});
+    api.fetchHealthLog().then(({ log }) => {
+      if (log) { setF(Object.fromEntries(FIELDS.map(x => [x.k, String(log[x.k] ?? x.def)]))); setSaved(true); }
+    }).catch(() => {});
   }, []);
 
-  const num = (k: keyof typeof f) => (e: any) => setF({ ...f, [k]: Number(e.target.value) });
-  const save = async () => { await api.saveHealthLog(f); setSaved(true); };
-
-  const Row = ({ label, k, max, placeholder }: { label: string; k: keyof typeof f; max?: number; placeholder: string }) => (
-    <label className="flex items-center justify-between gap-2 text-xs">
-      <span className="text-gray-500">{label}</span>
-      <input type="number" value={f[k] as number} min={0} max={max} onChange={num(k)} placeholder={placeholder}
-        className="w-20 px-2 py-1 border border-gray-200 rounded-lg text-right" />
-    </label>
-  );
+  const onFocus = (k: string, def: string) => { if (f[k] === def || f[k] === "0") setF({ ...f, [k]: "" }); };
+  const onBlur = (k: string) => { if ((f[k] || "").trim() === "") setF({ ...f, [k]: "0" }); };
+  const save = async () => {
+    const payload = Object.fromEntries(FIELDS.map(x => [x.k, Number(f[x.k]) || 0]));
+    await api.saveHealthLog(payload); setSaved(true);
+  };
 
   return (
-    <div className="rounded-2xl border border-gray-100 p-4 space-y-2">
+    <div className="rounded-2xl border border-gray-100 p-4 space-y-2 min-w-0">
       <div className="flex justify-between items-center">
         <p className="text-sm font-semibold">Daily check-in</p>
         {saved && <span className="text-[10px] text-green-600">✓ đã lưu</span>}
       </div>
-      <Row label="Ngủ (giờ)" k="sleepHours" max={14} placeholder="vd: 7.5" />
-      <Row label="Chất lượng ngủ 1-5" k="sleepQuality" max={5} placeholder="1-5" />
-      <Row label="Bước chân" k="steps" placeholder="vd: 6000" />
-      <Row label="Vận động (phút)" k="exerciseMin" placeholder="vd: 30" />
-      <Row label="Nước (ml)" k="waterMl" placeholder="vd: 2000" />
-      <Row label="Ăn uống 1-5" k="mealsQuality" max={5} placeholder="1-5" />
-      <Row label="Tâm trạng 1-5" k="mood" max={5} placeholder="1-5" />
-      <Row label="Căng thẳng 1-5" k="stress" max={5} placeholder="1-5" />
+      {FIELDS.map(x => (
+        <label key={x.k} className="flex items-center justify-between gap-2 text-xs min-w-0">
+          <span className="text-gray-500 truncate">{x.label}</span>
+          <span className="flex items-center gap-1 shrink-0">
+            <input type="number" inputMode="decimal" value={f[x.k]} min={0} max={x.max}
+              onFocus={() => onFocus(x.k, x.def)} onBlur={() => onBlur(x.k)}
+              onChange={e => { setF({ ...f, [x.k]: e.target.value }); setSaved(false); }}
+              className="w-20 px-2 py-1 border border-gray-200 rounded-lg text-right bg-white" />
+            <span className="text-[10px] text-gray-400 w-8">{x.unit}</span>
+          </span>
+        </label>
+      ))}
       <button onClick={save} className="w-full bg-black text-white text-xs py-2 rounded-lg mt-1">Lưu check-in</button>
     </div>
   );

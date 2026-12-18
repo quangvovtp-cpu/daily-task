@@ -5,6 +5,7 @@ import type { SpendEntry } from "../types";
 interface S {
   date: string; entries: SpendEntry[]; loading: boolean; undo: SpendEntry[] | null;
   load: (date?: string) => Promise<void>;
+  refresh: () => Promise<void>;
   adjust: (delta: number) => Promise<void>;
   add: (b: Partial<SpendEntry>) => Promise<void>;
   update: (id: string, b: Partial<SpendEntry>) => Promise<void>;
@@ -22,6 +23,7 @@ export const useSpend = create<S>((set, get) => ({
     try { const r = await api.fetchSpend(d); set({ entries: r.entries, loading: false }); }
     catch { set({ loading: false }); }
   },
+  refresh: async () => { try { const r = await api.fetchSpend(get().date); set({ entries: r.entries }); } catch {} },
   adjust: async (delta) => {
     const prev = get().entries;
     set({ entries: prev.map(e => e.label === "Quick" ? { ...e, amount: Math.max(0, e.amount + delta) } : e) });
@@ -29,12 +31,9 @@ export const useSpend = create<S>((set, get) => ({
     catch { set({ entries: prev }); }
   },
   add: async (b) => {
-    const tmp: SpendEntry = {
-      id: "tmp" + Date.now(), date: get().date, label: b.label || "Khoản chi",
-      category: (b.category as any) || "other", amount: b.amount || 0,
-      kind: (b.kind as any) || "expense", note: b.note, order: get().entries.length,
-      createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
-    };
+    const tmp: SpendEntry = { id: "tmp" + Date.now(), date: get().date, label: b.label || "Khoản chi",
+      category: (b.category as any) || "other", amount: b.amount || 0, kind: (b.kind as any) || "expense",
+      note: b.note, order: get().entries.length, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString() };
     set({ entries: [...get().entries, tmp] });
     try { const e = await api.addSpend({ ...b, date: get().date }); set({ entries: get().entries.map(x => x.id === tmp.id ? e : x) }); }
     catch { set({ entries: get().entries.filter(x => x.id !== tmp.id) }); }
@@ -48,8 +47,7 @@ export const useSpend = create<S>((set, get) => ({
     const prev = get().entries;
     const removed = prev.filter(e => ids.includes(e.id));
     set({ entries: prev.filter(e => !ids.includes(e.id)), undo: removed });
-    try { for (const id of ids) await api.deleteSpend(id); }
-    catch { set({ entries: prev, undo: null }); }
+    try { for (const id of ids) await api.deleteSpend(id); } catch { set({ entries: prev, undo: null }); }
   },
   undoRemove: async () => {
     const u = get().undo; if (!u) return;
