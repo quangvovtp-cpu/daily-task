@@ -1,4 +1,4 @@
-import { LayoutDashboard, BarChart3, FileText, Settings, HeartPulse, Server } from "lucide-react";
+import { LayoutDashboard, BarChart3, FileText, Settings, HeartPulse, Server, Shield } from "lucide-react";
 import { useApp } from "../../store/useAppStore";
 import { useUI } from "../../store/useUI";
 const items = [
@@ -8,6 +8,7 @@ const items = [
   { icon: FileText, label: "Documents", page: "documents" },
   { icon: Settings, label: "Settings", page: "settings" },
   { icon: Server, label: "System", page: "system" },
+  { icon: Shield, label: "Admin", page: "admin" },
 ];
 export default function Sidebar({ currentPage, onNavigate }: { currentPage: string; onNavigate: (p: any) => void }) {
   const categories = useApp(s => s.categories);

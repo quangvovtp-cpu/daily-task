@@ -4,7 +4,7 @@ const crypto = require("crypto");
 const router = express.Router();
 
 const HealthLog = mongoose.model("HealthLog", new mongoose.Schema({
-  id: String, date: String, respondentId: String, respondentName: String, consent: Boolean,
+  id: String, workspaceId: String, date: String, respondentId: String, respondentName: String, consent: Boolean,
   sleepHours: Number, sleepQuality: Number, steps: Number, exerciseMin: Number,
   waterMl: Number, mealsQuality: Number, mealsCount: Number, caloriesKcal: Number,
   mood: Number, stress: Number, createdAt: String,
@@ -21,22 +21,20 @@ const clean = b => ({
 
 router.get("/health-log", async (req, res) => {
   const date = req.query.date || today();
-  res.json({ log: await HealthLog.findOne({ respondentId: "owner", date }) });
+  res.json({ log: await HealthLog.findOne({ workspaceId: req.ws, date }) });
 });
 router.post("/health-log", async (req, res) => {
   const date = req.body.date || today();
-  const payload = { ...clean(req.body), date, respondentId: "owner", respondentName: "owner", consent: true,
-    id: crypto.randomUUID(), createdAt: new Date().toISOString() };
-  const log = await HealthLog.findOneAndUpdate({ respondentId: "owner", date }, payload, { upsert: true, returnDocument: "after" });
+  const payload = { ...clean(req.body), date, workspaceId: req.ws, respondentId: req.ws, respondentName: req.ws, consent: true, id: crypto.randomUUID(), createdAt: new Date().toISOString() };
+  const log = await HealthLog.findOneAndUpdate({ workspaceId: req.ws, date }, payload, { upsert: true, returnDocument: "after" });
   res.status(201).json({ log });
 });
 router.post("/health-check", async (req, res) => {
   if (!req.body.consent) return res.status(400).json({ error: "consent_required" });
   const name = String(req.body.respondentName || "").trim().slice(0, 40);
   if (!name) return res.status(400).json({ error: "name_required" });
-  const doc = await HealthLog.create({ ...clean(req.body), date: today(),
-    respondentId: "guest:" + crypto.randomUUID(), respondentName: name, consent: true,
-    id: crypto.randomUUID(), createdAt: new Date().toISOString() });
+  const doc = await HealthLog.create({ ...clean(req.body), date: today(), workspaceId: req.ws,
+    respondentId: "guest:" + crypto.randomUUID(), respondentName: name, consent: true, id: crypto.randomUUID(), createdAt: new Date().toISOString() });
   res.status(201).json({ ok: true, id: doc.id });
 });
 router.get("/health-checks/summary", async (_req, res) => {
