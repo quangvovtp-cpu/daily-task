@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { RefreshCw, CheckCircle2, XCircle, ArrowRight, Copy, Check, Radio } from "lucide-react";
 import * as api from "../../api/client";
+import { useLang } from "../../store/useLang";
 import type { ConnectionProbe } from "../../types";
 
 const ago = (ts: string) => {
@@ -11,6 +12,7 @@ const ago = (ts: string) => {
 };
 
 export default function ConnectionPanel() {
+  const t = useLang(s => s.t);
   const [p, setP] = useState<ConnectionProbe | null>(null);
   const [busy, setBusy] = useState(false);
   const [auto, setAuto] = useState(true);
@@ -25,7 +27,11 @@ export default function ConnectionPanel() {
   }, []);
 
   useEffect(() => { pull(); }, [pull]);
-  useEffect(() => { if (!auto) return; const id = setInterval(() => { if (!document.hidden) pull(); }, 8000); return () => clearInterval(id); }, [auto, pull]);
+  useEffect(() => {
+    if (!auto) return;
+    const id = setInterval(() => { if (!document.hidden) pull(); }, 8000);
+    return () => clearInterval(id);
+  }, [auto, pull]);
 
   const copy = async () => {
     if (!p) return;
@@ -39,20 +45,18 @@ export default function ConnectionPanel() {
       <div className="flex flex-wrap justify-between items-center gap-2 min-w-0">
         <p className="text-sm font-semibold flex items-center gap-2 min-w-0">
           <Radio size={16} className={allOk ? "text-emerald-500" : "text-rose-500"} />
-          <span className="truncate">Mốc kết nối · debug pipeline</span>
+          <span className="truncate">{t("ad_conn")}</span>
         </p>
         <div className="flex items-center gap-1.5 shrink-0">
           <button onClick={() => setAuto(!auto)}
             className={`text-[10px] px-2 py-1 rounded-full border ${auto ? "bg-emerald-50 border-emerald-200 text-emerald-700" : "bg-gray-100 border-gray-200 text-gray-500"}`}>
-            {auto ? "● live 5s" : "○ paused"}
+            {auto ? `● ${t("ad_live")}` : `○ ${t("ad_paused")}`}
           </button>
-          <button onClick={copy} disabled={!p} title="Copy báo cáo"
-            className="w-8 h-8 grid place-items-center rounded-lg bg-gray-100 text-gray-600 disabled:opacity-40">
+          <button onClick={copy} disabled={!p} title={t("ad_copy")} className="w-8 h-8 grid place-items-center rounded-lg bg-gray-100 text-gray-600 disabled:opacity-40">
             {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
           </button>
-          <button onClick={pull} disabled={busy}
-            className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-black text-white disabled:opacity-50">
-            <RefreshCw size={14} className={busy ? "animate-spin" : ""} /> Probe
+          <button onClick={pull} disabled={busy} className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-black text-white disabled:opacity-50">
+            <RefreshCw size={14} className={busy ? "animate-spin" : ""} /> {t("ad_probe")}
           </button>
         </div>
       </div>
@@ -84,7 +88,7 @@ export default function ConnectionPanel() {
           </div>
 
           <div className="rounded-xl bg-gray-50 border border-gray-100 p-3">
-            <p className="text-[11px] font-semibold text-gray-500 mb-2">Mốc khởi tạo ({p.milestones.length})</p>
+            <p className="text-[11px] font-semibold text-gray-500 mb-2">{t("ad_init")} ({p.milestones.length})</p>
             <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
               {p.milestones.map((m, i) => (
                 <div key={i} className="flex items-center gap-2 text-[11px] min-w-0">
@@ -101,7 +105,7 @@ export default function ConnectionPanel() {
         </>
       )}
 
-      {!p && !err && <p className="text-xs text-gray-400">Đang probe chuỗi kết nối…</p>}
+      {!p && !err && <p className="text-xs text-gray-400">{t("ad_loading")}</p>}
     </div>
   );
 }

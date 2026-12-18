@@ -3,9 +3,11 @@ import { Copy, Check, Eye, EyeOff, LogOut, Pencil, RefreshCw, Sparkles } from "l
 import * as api from "../../api/client";
 import { useWorkspace } from "../../store/useWorkspace";
 import type { Workspace } from "../../types";
+import { useLang } from "../../store/useLang";
 
 export default function SpaceProfile() {
   const { id, nickname, key, createdAt, rename, leave } = useWorkspace();
+  const t = useLang(s => s.t);
   const [w, setW] = useState<Workspace | null>(null);
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(nickname);
@@ -23,11 +25,11 @@ export default function SpaceProfile() {
   useEffect(() => { setName(nickname); }, [nickname]);
 
   const ping = (m: string) => { setToast(m); setTimeout(() => setToast(""), 1800); };
-  const copy = async (v: string) => { try { await navigator.clipboard.writeText(v); ping("Đã chép ✓"); } catch {} };
+  const copy = async (v: string) => { try { await navigator.clipboard.writeText(v); ping(t("copied")); } catch {} };
   const save = async () => {
     const n = name.trim(); if (!n) return;
     setBusy(true);
-    try { await rename(n); ping("Đã cập nhật tên ✓"); setEditing(false); await load(); } catch { ping("⛔ Không lưu được"); }
+    try { await rename(n); ping(t("renamed")); setEditing(false); await load(); } catch { ping("⛔ "+t("st_fail")); }
     setBusy(false);
   };
 
@@ -36,10 +38,10 @@ export default function SpaceProfile() {
   const secret = key || (w as any)?.key || "";
   const created = createdAt || w?.createdAt || "";
   const tiles = [
-    { label: "Nhiệm vụ", v: w?.tasks ?? 0, c: "var(--amber)" },
-    { label: "Check-in", v: w?.health ?? 0, c: "var(--emerald)" },
-    { label: "Khoản chi", v: w?.spends ?? 0, c: "var(--sky)" },
-    { label: "Hoàn thành", v: w?.results ?? 0, c: "var(--violet)" },
+    { label: t("tasks"), v: w?.tasks ?? 0, c: "var(--amber)" },
+    { label: t("checkin"), v: w?.health ?? 0, c: "var(--emerald)" },
+    { label: t("spendCol"), v: w?.spends ?? 0, c: "var(--sky)" },
+    { label: t("sp_done"), v: w?.results ?? 0, c: "var(--violet)" },
   ];
 
   return (
@@ -57,7 +59,7 @@ export default function SpaceProfile() {
               <input value={name} onChange={e => setName(e.target.value)} onKeyDown={e => e.key === "Enter" && save()}
                 autoFocus maxLength={40} className="flex-1 min-w-0 text-sm px-2 py-1.5 rounded-lg border border-gray-200 bg-white" />
               <button onClick={save} disabled={busy || !name.trim()} className="w-9 h-9 grid place-items-center rounded-lg bg-black text-white disabled:opacity-40 shrink-0"><Check size={15} /></button>
-              <button onClick={() => { setEditing(false); setName(nickname); }} className="px-2 rounded-lg bg-white/70 text-gray-600 text-xs shrink-0">Hủy</button>
+              <button onClick={() => { setEditing(false); setName(nickname); }} className="px-2 rounded-lg bg-white/70 text-gray-600 text-xs shrink-0">{t("cancel")}</button>
             </div>
           ) : (
             <>
@@ -87,13 +89,13 @@ export default function SpaceProfile() {
 
       <div className="space-y-1.5">
         <div className="flex items-center gap-2 min-w-0 rounded-xl bg-white/80 border border-white px-2.5 py-1.5">
-          <span className="text-[10px] text-gray-500 shrink-0 w-16">Mã riêng</span>
+          <span className="text-[10px] text-gray-500 shrink-0 w-16">{t("id_label")}</span>
           <span className="text-[11px] font-mono truncate flex-1">{id}</span>
           <button onClick={() => copy(id)} className="text-gray-400 hover:text-black shrink-0"><Copy size={13} /></button>
         </div>
         {secret && (
           <div className="flex items-center gap-2 min-w-0 rounded-xl bg-white/80 border border-white px-2.5 py-1.5">
-            <span className="text-[10px] text-gray-500 shrink-0 w-16">Khóa</span>
+            <span className="text-[10px] text-gray-500 shrink-0 w-16">{t("key_label")}</span>
             <span className="text-[11px] font-mono truncate flex-1">{showKey ? secret : secret.slice(0, 10) + "••••••••"}</span>
             <button onClick={() => setShowKey(!showKey)} className="text-gray-400 hover:text-black shrink-0">{showKey ? <EyeOff size={13} /> : <Eye size={13} />}</button>
             <button onClick={() => copy(secret)} className="text-gray-400 hover:text-black shrink-0"><Copy size={13} /></button>
@@ -104,10 +106,10 @@ export default function SpaceProfile() {
 
       {confirmLeave ? (
         <div className="rounded-xl border border-rose-200 bg-rose-50 p-3 space-y-2">
-          <p className="text-[11px] text-rose-700">Rời không gian này? Dữ liệu vẫn được giữ trên máy chủ theo mã riêng của bạn.</p>
+          <p className="text-[11px] text-rose-700">{t("leave_confirm")}</p>
           <div className="flex gap-2">
-            <button onClick={leave} className="flex-1 py-2 rounded-lg bg-rose-600 text-white text-xs font-medium">Đồng ý rời</button>
-            <button onClick={() => setConfirmLeave(false)} className="flex-1 py-2 rounded-lg bg-white border border-gray-200 text-xs">Hủy</button>
+            <button onClick={leave} className="flex-1 py-2 rounded-lg bg-rose-600 text-white text-xs font-medium">{t("leave_yes")}</button>
+            <button onClick={() => setConfirmLeave(false)} className="flex-1 py-2 rounded-lg bg-white border border-gray-200 text-xs">{t("cancel")}</button>
           </div>
         </div>
       ) : (

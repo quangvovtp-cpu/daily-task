@@ -4,6 +4,7 @@ import * as api from "../api/client";
 import { useApp } from "../store/useAppStore";
 import { useSpend } from "../store/useSpend";
 import { useRoute } from "../store/useRoute";
+import { useLang } from "../store/useLang";
 import SpaceProfile from "../components/space/SpaceProfile";
 import { RingGauge, DonutChart } from "../components/health/Donut";
 
@@ -14,6 +15,7 @@ export default function UserSpace() {
   const { tasks, refresh } = useApp();
   const { entries, load: loadSpend, add: addSpend, update: updateSpend, remove: removeSpend } = useSpend();
   const go = useRoute(s => s.go);
+  const t = useLang(s => s.t);
   const [logs, setLogs] = useState<any[]>([]);
   const [log, setLog] = useState<any>(null);
   const [tab, setTab] = useState<Tab>("tasks");
@@ -31,9 +33,9 @@ export default function UserSpace() {
   }, [refresh, loadSpend]);
   useEffect(() => { pull(); }, []);
 
-  const done = tasks.filter(t => t.status === "done").length;
-  const doing = tasks.filter(t => t.status === "doing").length;
-  const todo = tasks.filter(t => t.status === "todo").length;
+  const done = tasks.filter(x => x.status === "done").length;
+  const doing = tasks.filter(x => x.status === "doing").length;
+  const todo = tasks.filter(x => x.status === "todo").length;
   const expense = entries.filter(e => e.kind !== "income").reduce((s, e) => s + e.amount, 0);
   const empty = tasks.length === 0 && logs.length === 0 && entries.length === 0;
   const L = log || {};
@@ -46,11 +48,7 @@ export default function UserSpace() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   };
-  const reset = async () => {
-    setBusy(true);
-    try { await api.meReset(); await pull(); } catch {}
-    setBusy(false); setConfirmReset(false);
-  };
+  const reset = async () => { setBusy(true); try { await api.meReset(); await pull(); } catch {} setBusy(false); setConfirmReset(false); };
   const addTask = async () => {
     if (!nt.title.trim()) return;
     await api.createTask({ title: nt.title.trim(), estimateMin: Number(nt.estimateMin) || 30 });
@@ -63,19 +61,19 @@ export default function UserSpace() {
   };
 
   const tabs = useMemo(() => ([
-    { k: "tasks" as Tab, label: "Nhiệm vụ", n: tasks.length, icon: ListChecks, c: "var(--amber)" },
-    { k: "health" as Tab, label: "Check-in", n: logs.length, icon: HeartPulse, c: "var(--emerald)" },
-    { k: "spend" as Tab, label: "Chi tiêu", n: entries.length, icon: Wallet, c: "var(--sky)" },
-  ]), [tasks.length, logs.length, entries.length]);
+    { k: "tasks" as Tab, label: t("tasks"), n: tasks.length, icon: ListChecks, c: "var(--amber)" },
+    { k: "health" as Tab, label: t("checkin"), n: logs.length, icon: HeartPulse, c: "var(--emerald)" },
+    { k: "spend" as Tab, label: t("spendCol"), n: entries.length, icon: Wallet, c: "var(--sky)" },
+  ]), [tasks.length, logs.length, entries.length, t]);
 
   return (
     <div className="p-4 lg:p-6 max-w-3xl mx-auto pb-24 lg:pb-6 min-w-0 space-y-4">
       <div className="flex justify-between items-center gap-2 min-w-0">
-        <h1 className="text-2xl font-bold truncate">Không gian của tôi</h1>
+        <h1 className="text-2xl font-bold truncate">{t("sp_title")}</h1>
         <div className="flex gap-1.5 shrink-0">
-          <button onClick={exportJson} title="Tải dữ liệu của tôi" className="w-9 h-9 grid place-items-center rounded-lg bg-gray-100 text-gray-600"><Download size={15} /></button>
+          <button onClick={exportJson} title={t("sp_export")} className="w-9 h-9 grid place-items-center rounded-lg bg-gray-100 text-gray-600"><Download size={15} /></button>
           <button onClick={pull} disabled={busy} className="flex items-center gap-1 text-xs px-3 py-2 rounded-lg bg-black text-white disabled:opacity-50">
-            <RefreshCw size={14} className={busy ? "animate-spin" : ""} /> Tải lại
+            <RefreshCw size={14} className={busy ? "animate-spin" : ""} /> {t("sp_reload")}
           </button>
         </div>
       </div>
@@ -84,44 +82,44 @@ export default function UserSpace() {
 
       {empty && (
         <div className="grad-hero rounded-2xl p-4 space-y-3">
-          <p className="text-sm font-semibold flex items-center gap-2"><Sparkles size={16} style={{ color: "var(--amber)" }} /> Mọi thứ đang trống — bắt đầu nhập dữ liệu của bạn</p>
+          <p className="text-sm font-semibold flex items-center gap-2"><Sparkles size={16} style={{ color: "var(--amber)" }} /> {t("sp_empty_title")}</p>
           <div className="grid sm:grid-cols-3 gap-2">
             <button onClick={() => setTab("tasks")} className="rounded-xl bg-white/80 border border-white p-3 text-left active:scale-95 transition-transform">
-              <ListChecks size={16} style={{ color: "var(--amber)" }} /><p className="text-xs font-semibold mt-1">1 · Thêm nhiệm vụ</p><p className="text-[10px] text-gray-500">Việc đầu tiên trong ngày</p>
+              <ListChecks size={16} style={{ color: "var(--amber)" }} /><p className="text-xs font-semibold mt-1">{t("sp_step1")}</p><p className="text-[10px] text-gray-500">{t("sp_step1_sub")}</p>
             </button>
             <button onClick={() => go("checkup")} className="rounded-xl bg-white/80 border border-white p-3 text-left active:scale-95 transition-transform">
-              <HeartPulse size={16} style={{ color: "var(--emerald)" }} /><p className="text-xs font-semibold mt-1">2 · Check-in sức khỏe</p><p className="text-[10px] text-gray-500">Ngủ · nước · bước · calo</p>
+              <HeartPulse size={16} style={{ color: "var(--emerald)" }} /><p className="text-xs font-semibold mt-1">{t("sp_step2")}</p><p className="text-[10px] text-gray-500">{t("sp_step2_sub")}</p>
             </button>
             <button onClick={() => setTab("spend")} className="rounded-xl bg-white/80 border border-white p-3 text-left active:scale-95 transition-transform">
-              <Wallet size={16} style={{ color: "var(--sky)" }} /><p className="text-xs font-semibold mt-1">3 · Ghi khoản chi</p><p className="text-[10px] text-gray-500">Theo ngân sách ngày</p>
+              <Wallet size={16} style={{ color: "var(--sky)" }} /><p className="text-xs font-semibold mt-1">{t("sp_step3")}</p><p className="text-[10px] text-gray-500">{t("sp_step3_sub")}</p>
             </button>
           </div>
         </div>
       )}
 
       <div className="grad-health rounded-2xl p-4 space-y-4 min-w-0">
-        <p className="text-sm font-semibold">Hôm nay của bạn</p>
+        <p className="text-sm font-semibold">{t("sp_today")}</p>
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 min-w-0">
-          <RingGauge value={L.sleepHours || 0} max={8} label="Ngủ" unit="giờ" color="var(--violet)" />
-          <RingGauge value={L.waterMl || 0} max={2000} label="Nước" unit="ml" color="var(--sky)" />
-          <RingGauge value={L.steps || 0} max={8000} label="Bước" unit="bước" color="var(--emerald)" />
-          <RingGauge value={L.caloriesKcal || 0} max={2500} label="Calo" unit="kcal" color="var(--rose)" />
-          <RingGauge value={expense} max={200} label="Chi tiêu" unit="nghìn ₫" color="var(--amber)" />
+          <RingGauge value={L.sleepHours || 0} max={8} label={t("f_sleep")} unit={t("u_h")} color="var(--violet)" />
+          <RingGauge value={L.waterMl || 0} max={2000} label={t("f_water")} unit={t("u_ml")} color="var(--sky)" />
+          <RingGauge value={L.steps || 0} max={8000} label={t("f_steps")} unit={t("u_steps")} color="var(--emerald)" />
+          <RingGauge value={L.caloriesKcal || 0} max={2500} label={t("f_calories")} unit={t("u_kcal")} color="var(--rose)" />
+          <RingGauge value={expense} max={200} label={t("spendCol")} unit="nghìn ₫" color="var(--amber)" />
         </div>
-        <DonutChart title="Trạng thái nhiệm vụ" center={String(tasks.length)}
+        <DonutChart title={t("sp_tasks_status")} center={String(tasks.length)}
           segments={[
-            { label: "Hoàn thành", value: done, color: "var(--emerald)" },
-            { label: "Đang làm", value: doing, color: "var(--amber)" },
-            { label: "Chờ làm", value: todo, color: "var(--sky)" },
+            { label: t("sp_done"), value: done, color: "var(--emerald)" },
+            { label: t("sp_doing"), value: doing, color: "var(--amber)" },
+            { label: t("sp_todo"), value: todo, color: "var(--sky)" },
           ]} />
       </div>
 
       <div className="rounded-2xl border border-gray-100 bg-white p-4 min-w-0 space-y-3">
         <div className="flex flex-wrap gap-1.5 min-w-0">
-          {tabs.map(t => (
-            <button key={t.k} onClick={() => setTab(t.k)}
-              className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border transition-colors ${tab === t.k ? "bg-black text-white border-black" : "bg-white border-gray-200 text-gray-600"}`}>
-              <t.icon size={13} style={{ color: tab === t.k ? "#fff" : t.c }} /> {t.label} <span className="opacity-60">{t.n}</span>
+          {tabs.map(tb => (
+            <button key={tb.k} onClick={() => setTab(tb.k)}
+              className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border transition-colors ${tab === tb.k ? "bg-black text-white border-black" : "bg-white border-gray-200 text-gray-600"}`}>
+              <tb.icon size={13} style={{ color: tab === tb.k ? "#fff" : tb.c }} /> {tb.label} <span className="opacity-60">{tb.n}</span>
             </button>
           ))}
         </div>
@@ -130,31 +128,31 @@ export default function UserSpace() {
           <div className="space-y-2 min-w-0">
             <div className="flex gap-1.5 min-w-0">
               <input value={nt.title} onChange={e => setNt({ ...nt, title: e.target.value })} onKeyDown={e => e.key === "Enter" && addTask()}
-                placeholder="Thêm nhiệm vụ mới..." className="flex-1 min-w-0 text-xs px-2 py-1.5 rounded-lg border border-gray-200 bg-white" />
+                placeholder={t("sp_add_task_ph")} className="flex-1 min-w-0 text-xs px-2 py-1.5 rounded-lg border border-gray-200 bg-white" />
               <input type="number" value={nt.estimateMin} onChange={e => setNt({ ...nt, estimateMin: +e.target.value })}
                 className="w-16 text-xs px-2 py-1.5 rounded-lg border border-gray-200 bg-white shrink-0" />
               <button onClick={addTask} className="px-3 rounded-lg bg-black text-white text-xs shrink-0"><Plus size={14} /></button>
             </div>
             <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
-              {tasks.map(t => (
-                <div key={t.id} className="flex items-center gap-2 min-w-0 rounded-xl bg-gray-50 px-2 py-1.5">
-                  <input defaultValue={t.title} onBlur={async e => { if (e.target.value !== t.title) { await api.patchTask(t.id, { title: e.target.value }); await refresh(); } }}
+              {tasks.map(tk => (
+                <div key={tk.id} className="flex items-center gap-2 min-w-0 rounded-xl bg-gray-50 px-2 py-1.5">
+                  <input defaultValue={tk.title} onBlur={async e => { if (e.target.value !== tk.title) { await api.patchTask(tk.id, { title: e.target.value }); await refresh(); } }}
                     className="flex-1 min-w-0 text-xs bg-transparent outline-none border-b border-transparent focus:border-gray-300" />
-                  <select value={t.status} onChange={async e => { try { await api.patchTask(t.id, { status: e.target.value }); } catch {} await refresh(); }}
+                  <select value={tk.status} onChange={async e => { try { await api.patchTask(tk.id, { status: e.target.value }); } catch {} await refresh(); }}
                     className="text-[10px] bg-white rounded-lg px-1 py-1 border border-gray-200 shrink-0">
                     <option value="todo">todo</option><option value="doing">doing</option><option value="done">done</option>
                   </select>
-                  <button onClick={async () => { await api.deleteTask(t.id); await refresh(); }} className="text-gray-300 hover:text-rose-500 shrink-0"><Trash2 size={14} /></button>
+                  <button onClick={async () => { await api.deleteTask(tk.id); await refresh(); }} className="text-gray-300 hover:text-rose-500 shrink-0"><Trash2 size={14} /></button>
                 </div>
               ))}
-              {!tasks.length && <p className="text-xs text-gray-400">Chưa có nhiệm vụ nào.</p>}
+              {!tasks.length && <p className="text-xs text-gray-400">{t("noTasks")}</p>}
             </div>
           </div>
         )}
 
         {tab === "health" && (
           <div className="space-y-2 min-w-0">
-            <button onClick={() => go("checkup")} className="w-full py-2 rounded-lg bg-emerald-600 text-white text-xs font-medium">Nhập / cập nhật check-in hôm nay</button>
+            <button onClick={() => go("checkup")} className="w-full py-2 rounded-lg bg-emerald-600 text-white text-xs font-medium">{t("sp_health_cta")}</button>
             <div className="space-y-1.5 max-h-72 overflow-y-auto pr-1">
               {logs.map(h => (
                 <div key={h.id} className="flex items-center gap-2 min-w-0 rounded-xl bg-gray-50 px-2 py-1.5 text-xs">
@@ -163,7 +161,7 @@ export default function UserSpace() {
                   <button onClick={async () => { await api.deleteHealthLog(h.date); await pull(); }} className="text-gray-300 hover:text-rose-500 shrink-0"><Trash2 size={14} /></button>
                 </div>
               ))}
-              {!logs.length && <p className="text-xs text-gray-400">Chưa có check-in nào.</p>}
+              {!logs.length && <p className="text-xs text-gray-400">{t("ad_empty_rows")}</p>}
             </div>
           </div>
         )}
@@ -172,7 +170,7 @@ export default function UserSpace() {
           <div className="space-y-2 min-w-0">
             <div className="flex flex-wrap gap-1.5 min-w-0">
               <input value={ns.label} onChange={e => setNs({ ...ns, label: e.target.value })} onKeyDown={e => e.key === "Enter" && addSpendRow()}
-                placeholder="Khoản chi mới..." className="flex-1 min-w-[120px] text-xs px-2 py-1.5 rounded-lg border border-gray-200 bg-white" />
+                placeholder={t("sp_new_spend_ph")} className="flex-1 min-w-[120px] text-xs px-2 py-1.5 rounded-lg border border-gray-200 bg-white" />
               <input type="number" value={ns.amount} onChange={e => setNs({ ...ns, amount: +e.target.value })}
                 className="w-16 text-xs px-2 py-1.5 rounded-lg border border-gray-200 bg-white" />
               <select value={ns.category} onChange={e => setNs({ ...ns, category: e.target.value })} className="text-xs px-1 py-1.5 rounded-lg border border-gray-200 bg-white">
@@ -193,7 +191,7 @@ export default function UserSpace() {
                   <button onClick={() => removeSpend([e.id])} className="text-gray-300 hover:text-rose-500 shrink-0"><Trash2 size={14} /></button>
                 </div>
               ))}
-              {!entries.length && <p className="text-xs text-gray-400">Chưa có khoản chi nào.</p>}
+              {!entries.length && <p className="text-xs text-gray-400">{t("ad_empty_rows")}</p>}
             </div>
           </div>
         )}
@@ -201,15 +199,15 @@ export default function UserSpace() {
 
       {confirmReset ? (
         <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 space-y-2">
-          <p className="text-xs text-rose-700">Xóa toàn bộ dữ liệu của bạn (nhiệm vụ, check-in, chi tiêu, kết quả)? Không hoàn tác được.</p>
+          <p className="text-xs text-rose-700">{t("sp_reset_q")}</p>
           <div className="flex gap-2">
-            <button onClick={reset} disabled={busy} className="flex-1 py-2 rounded-lg bg-rose-600 text-white text-xs font-medium disabled:opacity-50">Xóa hết, làm lại từ đầu</button>
-            <button onClick={() => setConfirmReset(false)} className="flex-1 py-2 rounded-lg bg-white border border-gray-200 text-xs">Hủy</button>
+            <button onClick={reset} disabled={busy} className="flex-1 py-2 rounded-lg bg-rose-600 text-white text-xs font-medium disabled:opacity-50">{t("sp_reset_yes")}</button>
+            <button onClick={() => setConfirmReset(false)} className="flex-1 py-2 rounded-lg bg-white border border-gray-200 text-xs">{t("cancel")}</button>
           </div>
         </div>
       ) : (
         <button onClick={() => setConfirmReset(true)} className="flex items-center gap-1.5 text-[11px] text-gray-500 hover:text-rose-600">
-          <Trash2 size={13} /> Xóa toàn bộ dữ liệu của tôi
+          <Trash2 size={13} /> {t("sp_reset")}
         </button>
       )}
     </div>
