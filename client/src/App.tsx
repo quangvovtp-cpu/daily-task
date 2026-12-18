@@ -12,9 +12,9 @@ type Page = "dashboard"|"analytics"|"documents"|"settings"|"checkup"|"system";
 export default function App() {
   const [page, setPage] = useState<Page>("dashboard");
   return (
-    <div className="min-h-screen flex bg-white text-gray-900">
+    <div className="min-h-screen flex bg-white text-gray-900 max-w-full overflow-x-hidden">
       <Sidebar currentPage={page} onNavigate={setPage} />
-      <main className="flex-1 min-w-0">
+      <main className="flex-1 min-w-0 max-w-full overflow-x-hidden">
         {page === "dashboard" && <Dashboard />}
         {page === "analytics" && <Analytics />}
         {page === "documents" && <Documents />}
