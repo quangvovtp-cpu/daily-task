@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
-export type Page = "dashboard" | "analytics" | "documents" | "settings" | "checkup" | "system" | "admin";
-const PAGES: Page[] = ["dashboard", "analytics", "documents", "settings", "checkup", "system", "admin"];
+export type Page = "dashboard" | "analytics" | "documents" | "settings" | "checkup" | "system" | "admin" | "space";
+const PAGES: Page[] = ["dashboard", "analytics", "documents", "settings", "checkup", "system", "admin", "space"];
 
 const isPage = (v: string): v is Page => (PAGES as string[]).includes(v);
 const fromHash = (): Page | null => {

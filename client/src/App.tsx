@@ -11,6 +11,7 @@ import Settings from "./pages/Settings";
 import HealthCheck from "./pages/HealthCheck";
 import System from "./pages/System";
 import Admin from "./pages/Admin";
+import UserSpace from "./pages/UserSpace";
 import { useWorkspace } from "./store/useWorkspace";
 import { useRoute } from "./store/useRoute";
 import * as api from "./api/client";
@@ -18,6 +19,7 @@ import * as api from "./api/client";
 export default function App() {
   const { page, go, sync } = useRoute();
   const ready = useWorkspace(s => s.ready);
+  const isAdmin = useWorkspace(s => s.kind) === "owner";
 
   useEffect(() => {
     if (!location.hash) history.replaceState(null, "", "#" + page);
@@ -30,6 +32,10 @@ export default function App() {
     return () => { window.removeEventListener("hashchange", onHash); window.removeEventListener("pageshow", onShow); clearInterval(id); };
   }, []);
 
+  useEffect(() => {
+    if (ready && !isAdmin && (page === "admin" || page === "system" || page === "settings" || page === "documents")) go("space");
+  }, [ready, isAdmin, page]);
+
   if (!ready) return (<><TopBar /><Onboarding /></>);
 
   return (
@@ -37,14 +43,15 @@ export default function App() {
       <TopBar />
       <Sidebar currentPage={page} onNavigate={go} />
       <main className="flex-1 min-w-0 max-w-full overflow-x-hidden">
-        <ConnectionBanner />
+        {isAdmin && <ConnectionBanner />}
         {page === "dashboard" && <Dashboard />}
         {page === "analytics" && <Analytics />}
-        {page === "documents" && <Documents />}
-        {page === "settings" && <Settings />}
+        {page === "documents" && isAdmin && <Documents />}
+        {page === "settings" && isAdmin && <Settings />}
         {page === "checkup" && <HealthCheck />}
-        {page === "system" && <System />}
-        {page === "admin" && <Admin />}
+        {page === "system" && isAdmin && <System />}
+        {page === "admin" && isAdmin && <Admin />}
+        {page === "space" && <UserSpace />}
       </main>
       <BottomNav currentPage={page} onNavigate={go} />
     </div>

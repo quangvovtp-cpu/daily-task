@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import * as api from "../api/client";
-import StatusBadge from "../components/layout/StatusBadge";
+import IdentityChip from "../components/layout/IdentityChip";
 import { RingGauge, DonutChart } from "../components/health/Donut";
 import { useWorkspace } from "../store/useWorkspace";
 import { useLang } from "../store/useLang";
@@ -19,7 +19,6 @@ const FIELDS = [
 ] as { k: string; label: string; unit: string; max?: number; def: string }[];
 
 export default function HealthCheck() {
-  const isAdmin = useWorkspace(s => s.kind) === "owner";
   const nickname = useWorkspace(s => s.nickname);
   const t = useLang(s => s.t);
   const [log, setLog] = useState<any>(null);
@@ -29,24 +28,48 @@ export default function HealthCheck() {
   const [done, setDone] = useState(false);
   const [err, setErr] = useState("");
   const [sum, setSum] = useState<any>(null);
+
   useEffect(() => {
-    const pull = () => api.fetchHealthLog().then(({ log }) => { if (log) { setLog(log); setF(Object.fromEntries(FIELDS.map(x => [x.k, String(log[x.k] ?? x.def)]))); } }).catch(() => {});
-    pull(); const id = setInterval(pull, 3000); return () => clearInterval(id);
+    const pull = () => api.fetchHealthLog().then(({ log }) => {
+      if (log) { setLog(log); setF(Object.fromEntries(FIELDS.map(x => [x.k, String(log[x.k] ?? x.def)]))); }
+    }).catch(() => {});
+    pull();
+    const id = setInterval(pull, 5000);
+    return () => clearInterval(id);
   }, []);
-  useEffect(() => { if (!done) return; const id = setInterval(() => api.fetchHealthSummary().then(setSum).catch(() => {}), 3000); return () => clearInterval(id); }, [done]);
+
+  useEffect(() => {
+    if (!done) return;
+    const id = setInterval(() => api.fetchHealthSummary().then(setSum).catch(() => {}), 5000);
+    return () => clearInterval(id);
+  }, [done]);
+
   const onFocus = (k: string, def: string) => { if (f[k] === def || f[k] === "0") setF({ ...f, [k]: "" }); };
   const onBlur = (k: string) => { if ((f[k] || "").trim() === "") setF({ ...f, [k]: "0" }); };
-  const save = async () => { const payload = Object.fromEntries(FIELDS.map(x => [x.k, Number(f[x.k]) || 0])); await api.saveHealthLog(payload); setLog(payload); };
+  const payload = () => Object.fromEntries(FIELDS.map(x => [x.k, Number(f[x.k]) || 0]));
+
+  const save = async () => { const p = payload(); await api.saveHealthLog(p); setLog(p); };
   const submit = async () => {
     setErr("");
-    try { const payload = Object.fromEntries(FIELDS.map(x => [x.k, Number(f[x.k]) || 0]));
-      await api.saveHealthCheck({ ...payload, respondentName: name || nickname, consent }); setDone(true); setSum(await api.fetchHealthSummary());
-    } catch (e: any) { setErr(e?.data?.error === "consent_required" ? "consent required" : e?.data?.error === "name_required" ? "nickname required" : String(e?.message || e)); }
+    try {
+      await api.saveHealthCheck({ ...payload(), respondentName: name || nickname, consent });
+      setDone(true); setSum(await api.fetchHealthSummary());
+    } catch (e: any) {
+      setErr(e?.data?.error === "consent_required" ? "Bạn cần tích đồng ý."
+        : e?.data?.error === "name_required" ? "Nhập nickname."
+        : String(e?.message || e));
+    }
   };
+
   const L = log || {};
+
   return (
-    <div className="p-4 lg:p-6 max-w-2xl mx-auto pb-20 lg:pb-6 min-w-0 space-y-4">
-      <div className="flex justify-between items-center"><h1 className="text-2xl font-bold">{t("nav_health")} · {nickname}</h1>{isAdmin ? <StatusBadge /> : <span className="text-[10px] px-2 py-1 rounded-full bg-emerald-50 text-emerald-700">Không gian riêng</span>}</div>
+    <div className="p-4 lg:p-6 max-w-2xl mx-auto pb-24 lg:pb-6 min-w-0 space-y-4">
+      <div className="flex justify-between items-center gap-2 min-w-0">
+        <h1 className="text-2xl font-bold truncate">{t("nav_health")} · {nickname}</h1>
+        <IdentityChip />
+      </div>
+
       <div className="grad-health rounded-2xl p-4 space-y-4 min-w-0">
         <p className="text-sm font-semibold">{t("ring")}</p>
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 min-w-0">
@@ -64,14 +87,18 @@ export default function HealthCheck() {
             { label: t("f_mealsq"), value: L.mealsQuality || 0, color: "var(--amber)" },
           ]} />
       </div>
+
       {done ? (
         <div className="bg-green-50 border border-green-100 rounded-2xl p-6 text-center">
           <p className="text-lg font-semibold text-green-700">{t("thanks")} {name || nickname}! 🎉</p>
-          {sum && <p className="text-xs text-gray-500 mt-3">{sum.responses} · {sum.avgSleep}h · {sum.avgCalories} kcal</p>}
+          <p className="text-sm text-green-600 mt-1">Đã lưu vào không gian riêng của bạn.</p>
+          {sum && <p className="text-xs text-gray-500 mt-3">{sum.responses} lượt · ngủ TB {sum.avgSleep}h · calo TB {sum.avgCalories} kcal</p>}
+          <button onClick={() => setDone(false)} className="mt-3 text-xs px-3 py-1.5 rounded-lg bg-white border border-gray-200 text-gray-600">Gửi lượt khác</button>
         </div>
       ) : (
         <div className="bg-white border border-gray-100 rounded-2xl p-4 space-y-3 min-w-0">
-          <input value={name} onChange={e => setName(e.target.value)} placeholder={`${t("nickname")} (${nickname})`} className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm" />
+          <input value={name} onChange={e => setName(e.target.value)} placeholder={`${t("nickname")} (${nickname})`}
+            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm" />
           {FIELDS.map(x => (
             <label key={x.k} className="flex justify-between items-center gap-2 text-sm min-w-0">
               <span className="text-gray-600 truncate">{t(x.label)}</span>
@@ -85,9 +112,10 @@ export default function HealthCheck() {
             </label>
           ))}
           <label className="flex items-start gap-2 text-xs text-gray-500">
-            <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-0.5" /> consent
+            <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-0.5 shrink-0" />
+            Tôi đồng ý lưu câu trả lời vào không gian riêng để tổng hợp thống kê.
           </label>
-          {err && <p className="text-xs text-red-600">{err}</p>}
+          {err && <p className="text-xs text-red-600 break-words">{err}</p>}
           <div className="flex gap-2">
             <button onClick={save} className="flex-1 bg-gray-100 text-gray-700 py-2.5 rounded-xl text-sm font-medium">{t("save")}</button>
             <button onClick={submit} className="flex-1 bg-black text-white py-2.5 rounded-xl text-sm font-medium">{t("submit")}</button>
