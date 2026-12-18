@@ -15,18 +15,16 @@ export default function HealthCheck() {
     setErr("");
     try {
       await api.saveHealthCheck({ ...f, respondentName: name, consent });
-      setDone(true);
-      setSum(await api.fetchHealthSummary());
+      setDone(true); setSum(await api.fetchHealthSummary());
     } catch (e: any) {
       setErr(e?.data?.error === "consent_required" ? "Bạn cần tích đồng ý."
-        : e?.data?.error === "name_required" ? "Nhập nickname."
-        : String(e?.message || e));
+        : e?.data?.error === "name_required" ? "Nhập nickname." : String(e?.message || e));
     }
   };
-  const Row = ({ label, k, max }: { label: string; k: keyof typeof f; max?: number }) => (
+  const Row = ({ label, k, max, placeholder }: { label: string; k: keyof typeof f; max?: number; placeholder: string }) => (
     <label className="flex justify-between items-center gap-2 text-sm">
       <span className="text-gray-600">{label}</span>
-      <input type="number" min={0} max={max} value={f[k] as number} onChange={num(k)} className="w-24 px-2 py-1 border border-gray-200 rounded-lg text-right" />
+      <input type="number" min={0} max={max} value={f[k] as number} onChange={num(k)} placeholder={placeholder} className="w-24 px-2 py-1 border border-gray-200 rounded-lg text-right" />
     </label>
   );
 
@@ -41,15 +39,15 @@ export default function HealthCheck() {
         </div>
       ) : (
         <div className="bg-white border border-gray-100 rounded-2xl p-4 space-y-3">
-          <input value={name} onChange={e => setName(e.target.value)} placeholder="Nickname của bạn" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm" />
-          <Row label="Ngủ (giờ)" k="sleepHours" max={14} />
-          <Row label="Chất lượng ngủ 1-5" k="sleepQuality" max={5} />
-          <Row label="Bước chân" k="steps" />
-          <Row label="Vận động (phút)" k="exerciseMin" />
-          <Row label="Nước (ml)" k="waterMl" />
-          <Row label="Ăn uống 1-5" k="mealsQuality" max={5} />
-          <Row label="Tâm trạng 1-5" k="mood" max={5} />
-          <Row label="Căng thẳng 1-5" k="stress" max={5} />
+          <input value={name} onChange={e => setName(e.target.value)} placeholder="Tên hoặc biệt danh của bạn (vd: Lan, Minh)" className="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm" />
+          <Row label="Ngủ (giờ)" k="sleepHours" max={14} placeholder="vd: 7" />
+          <Row label="Chất lượng ngủ 1-5" k="sleepQuality" max={5} placeholder="1-5" />
+          <Row label="Bước chân" k="steps" placeholder="vd: 8000" />
+          <Row label="Vận động (phút)" k="exerciseMin" placeholder="vd: 30" />
+          <Row label="Nước (ml)" k="waterMl" placeholder="vd: 2000" />
+          <Row label="Ăn uống 1-5" k="mealsQuality" max={5} placeholder="1-5" />
+          <Row label="Tâm trạng 1-5" k="mood" max={5} placeholder="1-5" />
+          <Row label="Căng thẳng 1-5" k="stress" max={5} placeholder="1-5" />
           <label className="flex items-start gap-2 text-xs text-gray-500">
             <input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} className="mt-0.5" />
             Tôi đồng ý cho lưu câu trả lời (nickname) vào cơ sở dữ liệu để tổng hợp thống kê sức khỏe.

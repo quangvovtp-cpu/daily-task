@@ -43,7 +43,7 @@ export default function Dashboard() {
         </div>
         <div className="flex items-center gap-2 bg-gray-100 rounded-xl px-4 py-2.5 mb-4">
           <Search size={16} className="text-gray-400" />
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search something..." className="bg-transparent flex-1 text-sm outline-none" />
+          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Tìm task... vd: báo cáo, họp" className="bg-transparent flex-1 text-sm outline-none" />
         </div>
         {(cons.length > 0 || hcons.length > 0) && (
           <div className="mb-4 space-y-1">

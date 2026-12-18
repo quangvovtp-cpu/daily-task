@@ -13,3 +13,9 @@
 .grad-health { background: linear-gradient(135deg, #ecfdf5 0%, #e0f2fe 55%, #f5f3ff 100%); }
 .grad-money { background: linear-gradient(135deg, #fff7ed 0%, #fefce8 45%, #ecfdf5 100%); }
 .grad-hero { background: linear-gradient(120deg, #fffbeb 0%, #fdf2f8 40%, #eff6ff 100%); }
+
+input::placeholder, textarea::placeholder {
+  color: #9ca3af;
+  font-style: italic;
+  opacity: 0.75;
+}
