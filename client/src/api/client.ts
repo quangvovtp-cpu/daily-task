@@ -124,3 +124,11 @@ export const adminOverview = () => request("/api/admin/overview");
 /* workspace */
 export const createWorkspace = (nickname: string) => request("/api/workspaces", json("POST", { nickname }));
 export const listWorkspaces = () => request("/api/workspaces");
+
+/* ---------- me (mọi vai trò) ---------- */
+export const meSummary = () => request("/api/me/summary");
+export const meReset = () => request("/api/me/reset", { method: "DELETE" });
+export const fetchHealthLogs = () => request("/api/health-logs");
+export const deleteHealthLog = (date: string) => request(`/api/health-log${qs({ date })}`, { method: "DELETE" });
+export const renameWorkspace = (id: string, nickname: string) =>
+  request(`/api/workspaces/${encodeURIComponent(id)}`, json("PATCH", { nickname }));

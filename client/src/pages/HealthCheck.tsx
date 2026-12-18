@@ -19,6 +19,7 @@ const FIELDS = [
 ] as { k: string; label: string; unit: string; max?: number; def: string }[];
 
 export default function HealthCheck() {
+  const isAdmin = useWorkspace(s => s.kind) === "owner";
   const nickname = useWorkspace(s => s.nickname);
   const t = useLang(s => s.t);
   const [log, setLog] = useState<any>(null);
@@ -45,7 +46,7 @@ export default function HealthCheck() {
   const L = log || {};
   return (
     <div className="p-4 lg:p-6 max-w-2xl mx-auto pb-20 lg:pb-6 min-w-0 space-y-4">
-      <div className="flex justify-between items-center"><h1 className="text-2xl font-bold">{t("nav_health")} · {nickname}</h1><StatusBadge /></div>
+      <div className="flex justify-between items-center"><h1 className="text-2xl font-bold">{t("nav_health")} · {nickname}</h1>{isAdmin ? <StatusBadge /> : <span className="text-[10px] px-2 py-1 rounded-full bg-emerald-50 text-emerald-700">Không gian riêng</span>}</div>
       <div className="grad-health rounded-2xl p-4 space-y-4 min-w-0">
         <p className="text-sm font-semibold">{t("ring")}</p>
         <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 min-w-0">

@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from "react";
 import { RefreshCw, Shield, Search } from "lucide-react";
 import * as api from "../api/client";
 import { useLang } from "../store/useLang";
+import { useWorkspace } from "../store/useWorkspace";
+import WorkspaceCard from "../components/admin/WorkspaceCard";
 import ConnectionPanel from "../components/admin/ConnectionPanel";
 import UserInspector from "../components/admin/UserInspector";
 import AuditTrail from "../components/admin/AuditTrail";
@@ -11,6 +13,7 @@ const CATS = ["read", "create", "update", "delete", "other"];
 const CAT_COLOR: Record<string, string> = { read: "var(--sky)", create: "var(--emerald)", update: "var(--amber)", delete: "var(--rose)", other: "var(--violet)" };
 export default function Admin() {
   const t = useLang(s => s.t);
+  const nickname = useWorkspace(s => s.nickname);
   const [ws, setWs] = useState<Workspace[]>([]);
   const [recs, setRecs] = useState<RequestRec[]>([]);
   const [feature, setFeature] = useState(""); const [category, setCategory] = useState(""); const [q, setQ] = useState("");
@@ -26,10 +29,11 @@ export default function Admin() {
   return (
     <div className="p-4 lg:p-6 max-w-5xl mx-auto pb-20 lg:pb-6 min-w-0 space-y-4">
       <div className="flex justify-between items-center gap-2">
-        <h1 className="text-2xl font-bold flex items-center gap-2"><Shield size={22} className="text-amber-500" /> {t("admin")}</h1>
+        <h1 className="text-2xl font-bold flex items-center gap-2"><Shield size={22} className="text-amber-500" /> {t("admin")} · {nickname}</h1>
         <button onClick={pull} disabled={busy} className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-black text-white disabled:opacity-50"><RefreshCw size={14} className={busy ? "animate-spin" : ""} /> {t("refresh")}</button>
       </div>
 
+      <WorkspaceCard />
       <ConnectionPanel />
       <UserInspector ws={ws} />
       <AuditTrail ws={ws} />

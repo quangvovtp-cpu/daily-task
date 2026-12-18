@@ -16,6 +16,15 @@ app.use(express.json());
 app.use((req, _res, next) => { req.ws = String(req.headers["x-workspace-id"] || "owner"); next(); });
 app.use(MET.middleware);
 
+const isAdminReq = q => q.ws === "owner" || (process.env.ADMIN_KEY && q.headers["x-admin-key"] === process.env.ADMIN_KEY);
+app.use((q, r, next) => {
+  const pth = q.path; const seg = pth.split("/");
+  const wsPatchOther = pth.startsWith("/api/workspaces/") && q.method === "PATCH" && decodeURIComponent(seg[3] || "") !== q.ws;
+  const needsAdmin = pth.startsWith("/api/admin") || (pth === "/api/workspaces" && q.method === "GET") || wsPatchOther;
+  if (needsAdmin && !isAdminReq(q)) return r.status(403).json({ error: "admin_only" });
+  next();
+});
+
 const uid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 const keyFor = nick => crypto.createHash("sha256").update(String(nick).toLowerCase().trim() + "::daily-task").digest("hex");
@@ -204,3 +213,38 @@ const PORT = process.env.PORT || 3001;
 })();
 
 app.get("/api/debug", (q, r) => r.json({ node: process.version, pid: process.pid, uptimeSec: Math.round(process.uptime()), db: USE_MONGO ? "mongodb" : "file", ws: q.ws, milestones: MILESTONES.length }));
+
+app.get("/api/me/summary", async (q, r) => {
+  if (!models) return r.json({ id: q.ws, nickname: q.ws === "owner" ? "Stevie" : "Guest", kind: q.ws === "owner" ? "owner" : "guest", tasks: 0, health: 0, spends: 0, results: 0 });
+  const { mongoose, taskM, resM } = models;
+  const HL = mongoose.model("HealthLog"), SP = mongoose.model("Spend");
+  const [t, h, sp, re] = await Promise.all([
+    taskM.countDocuments({ workspaceId: q.ws }), HL.countDocuments({ workspaceId: q.ws }),
+    SP.countDocuments({ workspaceId: q.ws }), resM.countDocuments({ workspaceId: q.ws })]);
+  const w = WS ? await WS.findOne({ id: q.ws }) : null;
+  r.json({ ...(w ? w.toObject() : { id: q.ws, nickname: q.ws === "owner" ? "Stevie" : "Guest", kind: q.ws === "owner" ? "owner" : "guest" }), tasks: t, health: h, spends: sp, results: re });
+});
+
+app.delete("/api/me/reset", async (q, r) => {
+  if (!models) return r.json({ ok: true });
+  const { mongoose, taskM, resM } = models;
+  const HL = mongoose.model("HealthLog"), SP = mongoose.model("Spend");
+  const [a, b, c, d] = await Promise.all([
+    taskM.deleteMany({ workspaceId: q.ws }), resM.deleteMany({ workspaceId: q.ws }),
+    HL.deleteMany({ workspaceId: q.ws }), SP.deleteMany({ workspaceId: q.ws })]);
+  r.json({ ok: true, deleted: { tasks: a.deletedCount, results: b.deletedCount, health: c.deletedCount, spends: d.deletedCount } });
+});
+
+app.get("/api/health-logs", async (q, r) => {
+  if (!models) return r.json({ items: [] });
+  const HL = models.mongoose.model("HealthLog");
+  r.json({ items: await HL.find({ workspaceId: q.ws }).sort({ date: -1 }).limit(60) });
+});
+
+app.delete("/api/health-log", async (q, r) => {
+  if (!models) return r.json({ ok: true });
+  const HL = models.mongoose.model("HealthLog");
+  const date = q.query.date || new Date().toISOString().slice(0, 10);
+  const out = await HL.deleteMany({ workspaceId: q.ws, date });
+  r.json({ ok: true, deleted: out.deletedCount });
+});

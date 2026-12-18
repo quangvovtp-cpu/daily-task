@@ -21,6 +21,7 @@ import StatusBadge from "../components/layout/StatusBadge";
 
 const BUDGET = 200;
 export default function Dashboard() {
+  const isAdmin = useWorkspace(s => s.kind) === "owner";
   const { tasks, settings, check } = useApp();
   const { query, setQuery, date, showForm } = useUI();
   const spendEntries = useSpend(s => s.entries);
@@ -39,7 +40,7 @@ export default function Dashboard() {
   return (
     <div className="grid lg:grid-cols-[minmax(0,1fr)_340px] gap-6 px-4 sm:px-6 py-4 lg:py-6 pb-24 lg:pb-6 min-w-0 max-w-full">
       <div className="min-w-0 max-w-full">
-        <div className="flex justify-between items-center mb-4 min-w-0"><StatusBadge /></div>
+        <div className="flex justify-between items-center mb-4 min-w-0">{isAdmin ? <StatusBadge /> : <span className="text-[10px] px-2 py-1 rounded-full bg-emerald-50 text-emerald-700">Không gian riêng</span>}</div>
         <div className="grad-hero rounded-2xl p-4 mb-4 min-w-0">
           <p className="text-sm text-gray-500">{t("greet", { name: nickname || "Guest" })}</p>
           <h1 className="text-2xl font-bold mb-2 break-words">{t("tasksToday", { n: count })}</h1>
