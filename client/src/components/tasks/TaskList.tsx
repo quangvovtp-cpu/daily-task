@@ -41,7 +41,7 @@ export default function TaskList() {
           {categories.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}
         </select>
         <select value={sort} onChange={e => setSort(e.target.value as SortKey)} className="text-xs bg-gray-100 rounded-lg px-2 py-1.5 min-w-0 flex-1 sm:flex-none">
-          <option value="updated">{t("newest")}</option><option value="priority">Priority</option><option value="progress">Progress</option><option value="title">A-Z</option><option value="due">Due</option>
+          <option value="updated">{t("tl_updated")}</option><option value="priority">{t("tl_priority")}</option><option value="progress">{t("tl_progress")}</option><option value="title">{t("tl_title")}</option><option value="due">{t("tl_due")}</option>
         </select>
         <button onClick={() => setDesc(!desc)} className="text-xs bg-gray-100 rounded-lg px-2 py-1.5 flex items-center gap-1 shrink-0"><ArrowUpDown size={12} /> {desc ? "↓" : "↑"}</button>
       </div>

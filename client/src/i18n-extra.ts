@@ -18,11 +18,19 @@ const BASE: Record<Lang, Record<string, string>> = {
   fr: { space: "Mon espace", space_title: "Espace de {name}", rename: "Renommer", save_name: "Enregistrer", leave: "Quitter l'espace", cancel: "Annuler", created: "Créé", copied: "Copié ✓", renamed: "Nom mis à jour ✓", you: "Vous", lastSeen: "Vu" },
 };
 
+const UI: Record<Lang, Record<string, string>> = {
+  en: {}, vi: {},
+  es: { ui_st_todo: "por hacer", ui_st_doing: "en curso", ui_st_done: "hecho", ui_cat_food: "Comida", ui_cat_transport: "Transporte", ui_cat_health: "Salud", ui_cat_work: "Trabajo", ui_cat_fun: "Ocio", ui_cat_other: "Otro", ui_tracker: "Seguimiento de tiempo", ui_stop: "Parar", ui_notif: "Avisos", ui_read: "Leído", ui_clear: "Limpiar", wc_today: "Hoy", wc_add: "+ Añadir tareas", tc_start: "Iniciar", tc_done: "Hecho", tc_progress: "Progreso" },
+  de: { ui_st_todo: "offen", ui_st_doing: "laufend", ui_st_done: "fertig", ui_cat_food: "Essen", ui_cat_transport: "Verkehr", ui_cat_health: "Gesundheit", ui_cat_work: "Arbeit", ui_cat_fun: "Freizeit", ui_cat_other: "Sonstiges", ui_tracker: "Zeiterfassung", ui_stop: "Stopp", ui_notif: "Hinweise", ui_read: "Gelesen", ui_clear: "Leeren", wc_today: "Heute", wc_add: "+ Aufgaben", tc_start: "Start", tc_done: "Fertig", tc_progress: "Fortschritt" },
+  it: { ui_st_todo: "da fare", ui_st_doing: "in corso", ui_st_done: "fatto", ui_cat_food: "Cibo", ui_cat_transport: "Trasporti", ui_cat_health: "Salute", ui_cat_work: "Lavoro", ui_cat_fun: "Svago", ui_cat_other: "Altro", ui_tracker: "Monitoraggio tempo", ui_stop: "Stop", ui_notif: "Avvisi", ui_read: "Letto", ui_clear: "Svuota", wc_today: "Oggi", wc_add: "+ Attività", tc_start: "Inizia", tc_done: "Fatto", tc_progress: "Progresso" },
+  fr: { ui_st_todo: "à faire", ui_st_doing: "en cours", ui_st_done: "fait", ui_cat_food: "Repas", ui_cat_transport: "Transport", ui_cat_health: "Santé", ui_cat_work: "Travail", ui_cat_fun: "Loisirs", ui_cat_other: "Autre", ui_tracker: "Suivi du temps", ui_stop: "Arrêter", ui_notif: "Notifications", ui_read: "Lu", ui_clear: "Vider", wc_today: "Aujourd'hui", wc_add: "+ Tâches", tc_start: "Démarrer", tc_done: "Fait", tc_progress: "Progression" },
+};
+
 export const EXTRA: Record<Lang, Record<string, string>> = {
-  en: { ...BASE.en, ...HEALTH.en },
-  vi: { ...BASE.vi, ...HEALTH.vi },
-  es: { ...BASE.es, ...HEALTH.es },
-  de: { ...BASE.de, ...HEALTH.de },
-  it: { ...BASE.it, ...HEALTH.it },
-  fr: { ...BASE.fr, ...HEALTH.fr },
+  en: { ...BASE.en, ...HEALTH.en, ...UI.en },
+  vi: { ...BASE.vi, ...HEALTH.vi, ...UI.vi },
+  es: { ...BASE.es, ...HEALTH.es, ...UI.es },
+  de: { ...BASE.de, ...HEALTH.de, ...UI.de },
+  it: { ...BASE.it, ...HEALTH.it, ...UI.it },
+  fr: { ...BASE.fr, ...HEALTH.fr, ...UI.fr },
 };

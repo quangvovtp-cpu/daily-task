@@ -67,7 +67,7 @@ export default function Onboarding() {
           <ShieldCheck size={16} /> Đăng nhập quyền admin
         </button>
         <p className="text-[10px] text-gray-400 text-center leading-relaxed">
-          Không có mật khẩu? → Bấm "Tạo không gian" để dùng với vai trò khách.<br/>
+          {t("ui_onb_help")}</p><p style={{display:"none"}}>Không có mật khẩu? → Bấm "Tạo không gian" để dùng với vai trò khách.<br/>
           Mật khẩu admin chỉ cần nhập lần đầu; sau đó thiết bị sẽ nhớ bạn.
         </p>
       </div>

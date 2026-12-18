@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { Droplets, Moon, Footprints, HeartPulse, Brain, Flame } from "lucide-react";
 import * as api from "../../api/client";
 import { dailyCapacity } from "../../lib/domain";
+import { useLang } from "../../store/useLang";
 
 export default function MetricOffers() {
+  const t = useLang(s => s.t);
   const [log, setLog] = useState<any>(null);
   useEffect(() => {
     const pull = () => api.fetchHealthLog().then(({ log }) => setLog(log)).catch(() => {});
@@ -22,11 +24,11 @@ export default function MetricOffers() {
   const offers: string[] = [];
   if (log.waterMl < 2000) offers.push(`Uống thêm ${2000 - log.waterMl} ml nước`);
   if (log.sleepHours < 7) offers.push(`Ngủ sớm hơn ${Math.round((7 - log.sleepHours) * 60)} phút tối nay`);
-  if (log.stress >= 4) offers.push("Đi bộ 10 phút + hít thở 4-7-8 để hạ stress");
+  if (log.stress >= 4) offers.push(t("o_stress"));
   if (log.steps < 6000) offers.push(`Đi bộ thêm ${6000 - log.steps} bước`);
   if (log.exerciseMin < 20) offers.push(`Vận động nhẹ ${20 - log.exerciseMin} phút`);
-  if ((log.caloriesKcal || 0) > 2500) offers.push("Calo nạp cao — cân nhắc bữa tối nhẹ");
-  if (!offers.length) offers.push("Giữ nhịp hiện tại — cơ thể đang ở vùng tốt 🎉");
+  if ((log.caloriesKcal || 0) > 2500) offers.push(t("o_cal"));
+  if (!offers.length) offers.push(t("o_good"));
 
   const Card = ({ icon: I, label, value, unit, tint }: any) => (
     <div className="rounded-2xl p-3 bg-white/80 backdrop-blur border border-white shadow-sm min-w-0">
@@ -38,12 +40,12 @@ export default function MetricOffers() {
     <div className="grad-health rounded-2xl p-4 space-y-3 min-w-0 max-w-full">
       <p className="text-sm font-semibold">Số liệu từ Daily check-in</p>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 min-w-0">
-        <Card icon={Moon} label="Phục hồi" value={recovery} unit="%" tint="var(--violet)" />
-        <Card icon={Droplets} label="Nước" value={log.waterMl} unit="ml" tint="var(--sky)" />
-        <Card icon={Footprints} label="Bước chân" value={log.steps} unit="bước" tint="var(--emerald)" />
-        <Card icon={Flame} label="Calo nạp" value={log.caloriesKcal || 0} unit="kcal" tint="var(--rose)" />
-        <Card icon={HeartPulse} label="Mood−Stress" value={balance > 0 ? `+${balance}` : balance} unit="/5" tint="var(--rose)" />
-        <Card icon={Brain} label="Focus" value={cap} unit="đv" tint="var(--amber)" />
+        <Card icon={Moon} label={t("m_recovery")} value={recovery} unit="%" tint="var(--violet)" />
+        <Card icon={Droplets} label={t("m_water")} value={log.waterMl} unit="ml" tint="var(--sky)" />
+        <Card icon={Footprints} label={t("m_steps")} value={log.steps} unit="bước" tint="var(--emerald)" />
+        <Card icon={Flame} label={t("m_cal")} value={log.caloriesKcal || 0} unit="kcal" tint="var(--rose)" />
+        <Card icon={HeartPulse} label={t("m_balance")} value={balance > 0 ? `+${balance}` : balance} unit="/5" tint="var(--rose)" />
+        <Card icon={Brain} label={t("m_focus")} value={cap} unit="đv" tint="var(--amber)" />
       </div>
       <div className="flex flex-wrap gap-1.5 min-w-0">
         {offers.map((o, i) => (

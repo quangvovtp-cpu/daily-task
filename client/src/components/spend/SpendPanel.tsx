@@ -67,7 +67,7 @@ export default function SpendPanel() {
             <input type="checkbox" checked={sel.includes(e.id)} onChange={ev => setSel(ev.target.checked ? [...sel, e.id] : sel.filter(x => x !== e.id))} className="shrink-0" />
             <button onClick={() => setDrawer(e)} className="flex-1 text-left min-w-0">
               <p className="text-xs font-medium truncate">{e.label}</p>
-              <span className="text-[10px] px-1.5 py-0.5 rounded-full text-white" style={{ background: CAT_COLOR[e.category] }}>{e.category}</span>
+              <span className="text-[10px] px-1.5 py-0.5 rounded-full text-white" style={{ background: CAT_COLOR[e.category] }}>{t("ui_cat_" + e.category)}</span>
             </button>
             <span className={`text-xs font-bold shrink-0 ${e.kind === "income" ? "text-emerald-600" : "text-gray-700"}`}>{e.kind === "income" ? "+" : "−"}{fmt(e.amount)}<span className="text-[9px] font-normal text-gray-400 ml-0.5">{unit}</span></span>
             <button onClick={() => remove([e.id])} className="text-gray-300 hover:text-rose-500 shrink-0"><Trash2 size={14} /></button>
@@ -78,7 +78,7 @@ export default function SpendPanel() {
       <div className="grid grid-cols-2 sm:grid-cols-[1fr_70px_auto_auto] gap-1.5 min-w-0">
         <input value={form.label} onChange={e => setForm({ ...form, label: e.target.value })} placeholder={t("searchSpend")} className="col-span-2 sm:col-span-1 text-xs px-2 py-1.5 rounded-lg border border-gray-200 bg-white min-w-0" />
         <input type="number" value={form.amount} onChange={e => setForm({ ...form, amount: +e.target.value })} placeholder="0" className="text-xs px-2 py-1.5 rounded-lg border border-gray-200 bg-white min-w-0" />
-        <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} className="text-xs px-1 py-1.5 rounded-lg border border-gray-200 bg-white min-w-0">{CATS.map(c => <option key={c}>{c}</option>)}</select>
+        <select value={form.category} onChange={e => setForm({ ...form, category: e.target.value })} className="text-xs px-1 py-1.5 rounded-lg border border-gray-200 bg-white min-w-0">{CATS.map(c => <option key={c} value={c}>{t("ui_cat_" + c)}</option>)}</select>
         <button onClick={() => { if (form.label.trim()) { add(form as any); setForm({ ...form, label: "" }); } }} className="col-span-2 sm:col-span-1 px-3 py-1.5 rounded-lg bg-black text-white text-xs">{t("add")}</button>
       </div>
       {undo && <button onClick={undoRemove} className="w-full flex items-center justify-center gap-1 text-xs py-1.5 rounded-lg bg-black text-white"><Undo2 size={14} /> {t("undo")} ({undo.length})</button>}
