@@ -140,10 +140,16 @@ app.post("/api/workspaces", async (q, r) => {
 });
 app.get("/api/workspaces", async (_q, r) => r.json(WS ? await WS.find({}).sort({ lastSeen: -1 }) : []));
 app.get("/api/admin/overview", async (_q, r) => {
-  if (!WS || !models) return r.json([]);
+  if (!models) { const c = store ? await store.getAll("owner") : { tasks: [], results: [] }; return r.json([{ id: "owner", nickname: "Stevie", kind: "owner", createdAt: "", lastSeen: "", tasks: c.tasks.length, health: 0, spends: 0, results: c.results.length }]); }
   const { mongoose, taskM, resM } = models;
   const HL = mongoose.model("HealthLog"), SP = mongoose.model("Spend");
-  const wss = await WS.find({}).sort({ lastSeen: -1 });
+  let wss = await WS.find({}).sort({ lastSeen: -1 });
+  if (!wss.length) {
+    const ids = new Set();
+    for (const M of [taskM, resM, mongoose.model("HealthLog"), mongoose.model("Spend")]) { try { (await M.distinct("workspaceId")).forEach(x => x && ids.add(x)); } catch (e) {} }
+    ids.add("owner");
+    wss = [...ids].map(id => ({ toObject: () => ({ id, nickname: id === "owner" ? "Stevie" : String(id).slice(0, 8), kind: id === "owner" ? "owner" : "guest", createdAt: "", lastSeen: "" }) }));
+  }
   const out = [];
   for (const w of wss) {
     const [t, h, sp, re] = await Promise.all([taskM.countDocuments({ workspaceId: w.id }), HL.countDocuments({ workspaceId: w.id }), SP.countDocuments({ workspaceId: w.id }), resM.countDocuments({ workspaceId: w.id })]);
@@ -351,4 +357,21 @@ app.get("/api/admin/offers", async (_q, r) => {
   const rows = [];
   for (const w of wss) { const o = await offersFor(w.id); rows.push({ ws: w.id, nickname: w.nickname, count: o.length, kinds: o.map(x => x.kind) }); }
   r.json({ rows });
+});
+
+app.get("/api/admin/sources", async (_q, r) => {
+  const out = { mode: USE_MONGO ? "mongodb" : "file", mongo: null, file: null };
+  if (models) {
+    const { mongoose, taskM, resM } = models;
+    const HL = mongoose.model("HealthLog"), SP = mongoose.model("Spend");
+    let req = 0; try { req = await mongoose.model("ApiRequest").countDocuments({}); } catch (e) {}
+    let ws = 0; try { ws = await WS.countDocuments({}); } catch (e) {}
+    out.mongo = { workspaces: ws, tasks: await taskM.countDocuments({}), results: await resM.countDocuments({}), healthlogs: await HL.countDocuments({}), spends: await SP.countDocuments({}), requests: req };
+  }
+  const DB = path.join(__dirname, "db.json");
+  if (fs.existsSync(DB)) {
+    try { const c = JSON.parse(fs.readFileSync(DB, "utf8")); out.file = { present: true, tasks: (c.tasks || []).length, results: (c.results || []).length, categories: (c.categories || []).length }; }
+    catch (e) { out.file = { present: true, tasks: 0, results: 0, categories: 0 }; }
+  }
+  r.json(out);
 });

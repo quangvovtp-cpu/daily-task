@@ -17,6 +17,7 @@ import CheckIn from "../components/health/CheckIn";
 import MetricOffers from "../components/health/MetricOffers";
 import SpendPanel from "../components/spend/SpendPanel";
 import ProfileCard from "../components/layout/ProfileCard";
+import AnalyticsBoard from "../components/layout/AnalyticsBoard";
 import IdentityChip from "../components/layout/IdentityChip";
 
 const BUDGET = 200;
@@ -83,6 +84,7 @@ export default function Dashboard() {
 
         <div className="mb-4 min-w-0"><MetricOffers /></div>
         <TaskList />
+        <AnalyticsBoard />
       </div>
 
       <div className="space-y-4 min-w-0 max-w-full">

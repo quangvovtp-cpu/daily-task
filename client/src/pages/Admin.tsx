@@ -3,6 +3,7 @@ import { RefreshCw, Shield, Search } from "lucide-react";
 import * as api from "../api/client";
 import { useLang } from "../store/useLang";
 import { useWorkspace } from "../store/useWorkspace";
+import SourcesPanel from "../components/admin/SourcesPanel";
 import HistoryTable from "../components/admin/HistoryTable";
 import WorkspaceCard from "../components/admin/WorkspaceCard";
 import ConnectionPanel from "../components/admin/ConnectionPanel";
@@ -34,6 +35,7 @@ export default function Admin() {
         <button onClick={pull} disabled={busy} className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-black text-white disabled:opacity-50"><RefreshCw size={14} className={busy ? "animate-spin" : ""} /> {t("refresh")}</button>
       </div>
 
+      <SourcesPanel />
       <HistoryTable />
       <WorkspaceCard />
       <ConnectionPanel />

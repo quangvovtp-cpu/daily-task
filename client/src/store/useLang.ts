@@ -2,11 +2,12 @@ import { create } from "zustand";
 import { DICT, type Lang } from "../i18n";
 import { EXTRA } from "../i18n-extra";
 import { OFFERS } from "../i18n-offers";
+import { DASH } from "../i18n-dash";
 
 type TFn = (k: string, vars?: Record<string, string | number>) => string;
 
 const makeT = (lang: Lang): TFn => (k, vars) => {
-  let s = OFFERS[lang]?.[k] ?? EXTRA[lang]?.[k] ?? DICT[lang]?.[k] ?? OFFERS.en[k] ?? EXTRA.en[k] ?? DICT.en[k] ?? k;
+  let s = DASH[lang]?.[k] ?? OFFERS[lang]?.[k] ?? EXTRA[lang]?.[k] ?? DICT[lang]?.[k] ?? DASH.en[k] ?? OFFERS.en[k] ?? EXTRA.en[k] ?? DICT.en[k] ?? k;
   if (vars) for (const [a, b] of Object.entries(vars)) s = s.replace("{" + a + "}", String(b));
   return s;
 };

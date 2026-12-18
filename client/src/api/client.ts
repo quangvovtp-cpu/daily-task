@@ -139,3 +139,4 @@ export const meHistory = (range: string) => request(`/api/me/history?range=${ran
 export const adminHistory = (range: string) => request(`/api/admin/history?range=${range}`);
 export const meOffers = () => request("/api/me/offers");
 export const adminOffers = () => request("/api/admin/offers");
+export const adminSources = () => request("/api/admin/sources");
