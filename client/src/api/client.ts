@@ -124,3 +124,68 @@ export function normalizeData(input: unknown): any {
     meta: { fetchedAt: new Date().toISOString(), partial: false, warnings: [] },
   };
 }
+
+// Connection status + heartbeat (dùng bởi ConnectionBanner, System)
+export interface ConnectionStatus {
+  ok: boolean;
+  latency: number;
+  workspace: string | null;
+  serverTime?: string;
+  lastCheck: string;
+}
+
+export const fetchConnectionStatus = async (): Promise<ConnectionStatus> => {
+  const t0 = Date.now();
+  try {
+    const r = await get<any>('/health');
+    return {
+      ok: r?.status === 'ok' || r?.ok === true || !!r,
+      latency: Date.now() - t0,
+      workspace: r?.workspace ?? null,
+      serverTime: r?.time ?? r?.serverTime,
+      lastCheck: new Date().toISOString(),
+    };
+  } catch (e) {
+    return {
+      ok: false,
+      latency: Date.now() - t0,
+      workspace: null,
+      lastCheck: new Date().toISOString(),
+    };
+  }
+};
+
+/** Poll connection status định kỳ. Trả về stop() để dừng. */
+export function startHeartbeat(
+  onTick: (s: ConnectionStatus) => void,
+  intervalMs = 15000
+): { stop: () => void; immediate: () => Promise<void> } {
+  let timer: ReturnType<typeof setInterval> | null = null;
+  let stopped = false;
+
+  const tick = async () => {
+    if (stopped) return;
+    try {
+      const s = await fetchConnectionStatus();
+      onTick(s);
+    } catch { /* fetchConnectionStatus đã trả ok:false */ }
+  };
+
+  timer = setInterval(tick, intervalMs);
+  tick();   // lần đầu ngay lập tức
+
+  return {
+    stop: () => {
+      stopped = true;
+      if (timer) { clearInterval(timer); timer = null; }
+    },
+    immediate: tick,
+  };
+}
+
+// CRUD Spend (fix lỗi updateSpend, deleteSpend)
+export const updateSpend = (id: string, payload: Record<string, any>): Promise<any> =>
+  patch<any>(`/spends/${id}`, payload);
+
+export const deleteSpend = (id: string): Promise<void> =>
+  del<void>(`/spends/${id}`);
