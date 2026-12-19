@@ -15,7 +15,16 @@ import UserSpace from "./pages/UserSpace";
 import { useWorkspace } from "./store/useWorkspace";
 import { useRoute } from "./store/useRoute";
 import * as api from "./api/client";
+import { useAuth } from './hooks/useAuth';
+import { AuthFlow } from './components/AuthFlow';
 
+function App() {
+  return (
+    <BrowserRouter>
+      {/* ... */}
+    </BrowserRouter>
+  );
+}
 export default function App() {
   const { page, go, sync } = useRoute();
   const ready = useWorkspace(s => s.ready);
@@ -62,4 +71,19 @@ export default function App() {
       <BottomNav currentPage={page} onNavigate={go} />
     </div>
   );
+}
+
+function AppInner() {
+  return (
+    <BrowserRouter>
+      {/* giữ nguyên nội dung cũ */}
+    </BrowserRouter>
+  );
+}
+
+export default function App() {
+  const { user, loading } = useAuth();
+  if (loading) return <div style={{ padding: 40, textAlign: 'center' }}>Đang tải...</div>;
+  if (!user) return <AuthFlow />;
+  return <AppInner />;
 }
