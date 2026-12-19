@@ -1,38 +1,3 @@
-// server.js
-require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
-const mongoose = require('mongoose');
-
-const app = express();
-
-// Middleware
-app.use(cors({ origin: process.env.CLIENT_ORIGIN || true, credentials: true }));
-app.use(express.json());
-
-// MongoDB connect với retry
-const MONGODB_URI = process.env.MONGODB_URI;
-if (!MONGODB_URI || MONGODB_URI.includes('USER:PASS')) {
-  console.error('❌ MONGODB_URI thiếu hoặc còn placeholder. Sửa server/.env rồi chạy lại.');
-  process.exit(1);
-}
-
-mongoose.connect(MONGODB_URI)
-  .then(() => console.log('✅ MongoDB connected'))
-  .catch(err => { console.error('❌ MongoDB fail:', err.message); process.exit(1); });
-
-// Routes
-const authRoutes = require('./src/routes/auth');
-app.use('/api/auth', authRoutes);
-
-// Health
-app.get('/api/health', (_req, res) => res.json({ ok: true, time: new Date().toISOString() }));
-
-// 404 fallback
-app.use((_req, res) => res.status(404).json({ message: 'Route không tồn tại' }));
-
-const PORT = process.env.PORT || 3001;
-app.listen(PORT, () => console.log(`🚀 Server on :${PORT}`));
 const express = require("express");
 const cors = require("cors");
 const fs = require("fs");
@@ -90,6 +55,7 @@ const mapT = t => ({
   priority: ["low","medium","high"].includes(t.priority) ? t.priority : "medium",
   date: t.date || new Date().toISOString().slice(0,10), startTime: t.startTime || "", dueAt: t.dueAt || "",
   estimateMin: t.estimateMin || 60, energyCost: t.energyCost || 3, categoryId: t.categoryId || "",
+  nextAction: t.nextAction || "", habitStack: t.habitStack || "",
   subtasks: (t.subtasks || []).map(s => ({ id: s.sid || s.id || uid(), title: s.title || "?", done: !!s.done })),
   timeEntries: t.timeEntries || [], dependsOn: t.dependsOn || [],
   createdAt: t.createdAt || now(), updatedAt: t.updatedAt || now(), _id: undefined, __v: undefined,
@@ -105,7 +71,7 @@ async function initMongo() {
   WS = mongoose.model("Workspace", new S({ id: String, nickname: String, key: String, kind: String, createdAt: String, lastSeen: String }, { collection: "workspaces" }));
   Audit = mongoose.model("Audit", new S({ id: String, ts: String, ws: String, nickname: String, feature: String, category: String, method: String, path: String, status: Number, ms: Number, body: S.Types.Mixed }, { collection: "auditlogs" }));
   const catM = mongoose.model("Category", new S({ id: String, workspaceId: String, name: String, color: String }, { collection: "categories" }));
-  const taskM = mongoose.model("Task", new S({ id: String, workspaceId: String, categoryId: String, title: String, note: String, status: String, priority: String, date: String, startTime: String, dueAt: String, estimateMin: Number, energyCost: Number, subtasks: [{ sid: String, title: String, done: Boolean }], dependsOn: [String], timeEntries: [{ startedAt: String, endedAt: String }], createdAt: String, updatedAt: String }, { collection: "tasks" }));
+  const taskM = mongoose.model("Task", new S({ id: String, workspaceId: String, categoryId: String, title: String, note: String, status: String, priority: String, date: String, startTime: String, dueAt: String, estimateMin: Number, energyCost: Number, nextAction: String, habitStack: String, subtasks: [{ sid: String, title: String, done: Boolean }], dependsOn: [String], timeEntries: [{ startedAt: String, endedAt: String }], createdAt: String, updatedAt: String }, { collection: "tasks" }));
   const resM = mongoose.model("Result", new S({ id: String, workspaceId: String, taskId: String, categoryId: String, outcome: String, completedAt: String, estimateMin: Number, actualMin: Number, onTime: Boolean, note: String }, { collection: "results" }));
   const setM = mongoose.model("Setting", new S({ key: String, val: S.Types.Mixed }, { collection: "settings" }));
   models = { mongoose, catM, taskM, resM, setM };
@@ -124,10 +90,10 @@ async function initMongo() {
   store = {
     async getAll(ws) { await ensureCats(ws); const [c, t, r, s] = await Promise.all([catM.find({ workspaceId: ws }), taskM.find({ workspaceId: ws }), resM.find({ workspaceId: ws }), getSet(ws) ]); return { categories: c, tasks: t.map(mapT), results: r, settings: s.val }; },
     async create(ws, b) { await ensureCats(ws); const cid = b.categoryId || (await catM.findOne({ workspaceId: ws }))?.id;
-      const t = await taskM.create({ id: uid(), workspaceId: ws, categoryId: cid, title: b.title || "New task", note: b.note, status: "todo", priority: b.priority || "medium", date: b.date || new Date().toISOString().slice(0,10), startTime: b.startTime, dueAt: b.dueAt, estimateMin: b.estimateMin || 60, energyCost: b.energyCost || 3, subtasks: (b.subtasks || []).map(s => ({ sid: s.id, title: s.title, done: s.done })), dependsOn: b.dependsOn || [], timeEntries: [], createdAt: now(), updatedAt: now() });
+      const t = await taskM.create({ id: uid(), workspaceId: ws, categoryId: cid, title: b.title || "New task", note: b.note, status: "todo", priority: b.priority || "medium", date: b.date || new Date().toISOString().slice(0,10), startTime: b.startTime, dueAt: b.dueAt, estimateMin: b.estimateMin || 60, energyCost: b.energyCost || 3, nextAction: b.nextAction || "", habitStack: b.habitStack || "", subtasks: (b.subtasks || []).map(s => ({ sid: s.id, title: s.title, done: s.done })), dependsOn: b.dependsOn || [], timeEntries: [], createdAt: now(), updatedAt: now() });
       return mapT(t.toObject()); },
     async patch(ws, id, b) { const t = await taskM.findOne({ id, workspaceId: ws }); if (!t) return { __404: true };
-      if (b.status === "doing") { const blocked = []; for (const x of t.dependsOn) { const p = await taskM.findOne({ id: x, workspaceId: ws }); if (p && p.status !== "done") blocked.push(x); } if (blocked.length) return { __409: true, blocked }; }
+      if (["doing", "done"].includes(b.status) && t.status !== "done") { const blocked = []; for (const x of t.dependsOn) { const p = await taskM.findOne({ id: x, workspaceId: ws }); if (p && p.status !== "done") blocked.push(x); } if (blocked.length) return { __409: true, blocked }; }
       const wasDone = t.status === "done";
       if (b.subtasks) t.subtasks = b.subtasks.map(s => ({ sid: s.id, title: s.title, done: s.done }));
       if (b.timeEntries) t.timeEntries = b.timeEntries;
@@ -149,9 +115,9 @@ function initFile() {
   try { cache = JSON.parse(fs.readFileSync(DB, "utf8")); if (!cache.tasks) throw 0; } catch { cache = { categories: seedCats("owner"), tasks: [], results: [], settings: { dailyLimitMin: 480 } }; w(); }
   store = {
     async getAll() { return cache; },
-    async create(_ws, b) { const t = { id: uid(), categoryId: b.categoryId || cache.categories[0].id, title: b.title || "New task", note: b.note, status: "todo", priority: b.priority || "medium", date: b.date || new Date().toISOString().slice(0,10), startTime: b.startTime, dueAt: b.dueAt, estimateMin: b.estimateMin || 60, energyCost: b.energyCost || 3, subtasks: b.subtasks || [], dependsOn: b.dependsOn || [], timeEntries: [], createdAt: now(), updatedAt: now() }; cache.tasks.push(t); p(); return t; },
+    async create(_ws, b) { const t = { id: uid(), categoryId: b.categoryId || cache.categories[0].id, title: b.title || "New task", note: b.note, status: "todo", priority: b.priority || "medium", date: b.date || new Date().toISOString().slice(0,10), startTime: b.startTime, dueAt: b.dueAt, estimateMin: b.estimateMin || 60, energyCost: b.energyCost || 3, nextAction: b.nextAction || "", habitStack: b.habitStack || "", subtasks: b.subtasks || [], dependsOn: b.dependsOn || [], timeEntries: [], createdAt: now(), updatedAt: now() }; cache.tasks.push(t); p(); return t; },
     async patch(_ws, id, b) { const t = cache.tasks.find(x => x.id === id); if (!t) return { __404: true }; const wasDone = t.status === "done";
-      if (b.status === "doing") { const blocked = t.dependsOn.filter(x => { const pp = cache.tasks.find(y => y.id === x); return pp && pp.status !== "done"; }); if (blocked.length) return { __409: true, blocked }; }
+      if (["doing", "done"].includes(b.status) && t.status !== "done") { const blocked = t.dependsOn.filter(x => { const pp = cache.tasks.find(y => y.id === x); return pp && pp.status !== "done"; }); if (blocked.length) return { __409: true, blocked }; }
       Object.assign(t, b, { updatedAt: now() });
       if (t.status === "done" && !wasDone) cache.results.push({ id: uid(), taskId: t.id, categoryId: t.categoryId, outcome: "completed", completedAt: now(), estimateMin: t.estimateMin, actualMin: Math.round(totalMin(t.timeEntries)), onTime: t.dueAt ? new Date() <= new Date(t.dueAt) : true });
       p(); return t; },
@@ -174,6 +140,15 @@ app.post("/api/workspaces", async (q, r) => {
   r.status(201).json(doc);
 });
 app.get("/api/workspaces", async (_q, r) => r.json(WS ? await WS.find({}).sort({ lastSeen: -1 }) : []));
+app.patch("/api/workspaces/:id", async (q, r) => {
+  const id = q.params.id;
+  const nickname = String(q.body?.nickname || "").trim().slice(0, 40);
+  if (!nickname) return r.status(400).json({ error: "nickname_required" });
+  if (!WS) return r.json({ id, nickname, kind: id === "owner" ? "owner" : "guest", createdAt: now(), lastSeen: now() });
+  const doc = await WS.findOneAndUpdate({ id }, { $set: { nickname } }, { returnDocument: "after" });
+  if (!doc) return r.status(404).json({ error: "not_found" });
+  r.json(doc);
+});
 app.get("/api/admin/overview", async (_q, r) => {
   if (!models) { const c = store ? await store.getAll("owner") : { tasks: [], results: [] }; return r.json([{ id: "owner", nickname: "Stevie", kind: "owner", createdAt: "", lastSeen: "", tasks: c.tasks.length, health: 0, spends: 0, results: c.results.length }]); }
   const { mongoose, taskM, resM } = models;

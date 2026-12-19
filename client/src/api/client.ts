@@ -1,214 +1,118 @@
-// src/api/client.ts — namespace exports, khớp import * as api
-const BASE = (
-  (import.meta as any)?.env?.VITE_API_BASE ??
-  process.env.NEXT_PUBLIC_API_BASE ??
-  '/api'
-).replace(/\/$/, '');
-const TIMEOUT = 12_000;
-const IDEMPOTENT = new Set(['GET', 'HEAD', 'OPTIONS']);
+import { normalizeData } from '../lib/normalize';
+import type { AppData, Task, SpendEntry, HealthLog, Workspace, ConnectionProbe, UserData } from '../types';
 
-let activeWorkspaceId: string | null = null;
-export const setActiveWorkspace = (id: string | null) => { activeWorkspaceId = id; };
-export const getActiveWorkspaceId = (): string | null => activeWorkspaceId;
+// Dev: trống -> Vite proxy /api sang http://127.0.0.1:3001 (xem vite.config.js).
+// Prod (GitHub Pages): đặt trong client/.env.production, vd VITE_API_URL=https://daily-task-4lej.onrender.com/api
+const BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+const WS_KEY = 'ws'; // trùng key mà store/useWorkspace.ts dùng để lưu workspace hiện tại
 
-function wsHeaders(path: string): Record<string, string> {
-  const PUBLIC = ['/api/health', '/api/auth/login', '/api/auth/refresh', '/api/auth/logout'];
-  if (PUBLIC.includes(path) || !activeWorkspaceId) return {};
-  return { 'X-Workspace-Id': activeWorkspaceId };
-}
-
-export class ApiError extends Error {
-  constructor(public status: number, public code: string, message: string, public details?: unknown) {
-    super(message); this.name = 'ApiError'; Object.setPrototypeOf(this, ApiError.prototype);
-  }
-}
-
-async function request<T>(path: string, init: RequestInit = {}, attempt = 0): Promise<T> {
-  const url = path.startsWith('http') ? path : `${BASE}${path}`;
-  const method = (init.method ?? 'GET').toUpperCase();
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT);
-  const headers: Record<string, string> = {
-    Accept: 'application/json',
-    ...((init.headers as Record<string, string>) ?? {}),
-    ...wsHeaders(path),
-    ...(() => { const t = localStorage.getItem("auth.token"); return t ? { Authorization: "Bearer " + t } : {}; })(),
-  };
-  if (init.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
-  let res: Response;
+function workspaceId(): string {
   try {
-    res = await fetch(url, { ...init, method, headers, signal: ctrl.signal, credentials: 'include' });
-  } catch (e) {
-    clearTimeout(timer);
-    if (IDEMPOTENT.has(method) && attempt < 2) {
-      await new Promise(r => setTimeout(r, 2 ** attempt * 250));
-      return request<T>(path, init, attempt + 1);
-    }
-    throw new ApiError(0, 'NETWORK', 'Không kết nối được server', e);
-  } finally { clearTimeout(timer); }
-  const text = await res.text();
-  let data: unknown;
-  try { data = text ? JSON.parse(text) : undefined; }
-  catch { throw new ApiError(res.status, 'PARSE', 'Server trả dữ liệu không hợp lệ'); }
-  if (!res.ok) {
-    const code = res.status === 401 ? 'UNAUTHORIZED' : res.status === 403 ? 'FORBIDDEN'
-      : res.status === 404 ? 'NOT_FOUND' : res.status === 422 ? 'VALIDATION' : 'SERVER';
-    throw new ApiError(res.status, code, (data as any)?.message ?? `HTTP ${res.status}`, data);
+    const w = JSON.parse(localStorage.getItem(WS_KEY) || 'null');
+    return typeof w?.id === 'string' ? w.id : '';
+  } catch {
+    return '';
   }
-  return data as T;
 }
 
-const get = <T>(p: string) => request<T>(p, { method: 'GET' });
-const post = <T>(p: string, b?: unknown) => request<T>(p, { method: 'POST', body: b != null ? JSON.stringify(b) : undefined });
-const patch = <T>(p: string, b?: unknown) => request<T>(p, { method: 'PATCH', body: b != null ? JSON.stringify(b) : undefined });
-const del = <T>(p: string) => request<T>(p, { method: 'DELETE' });
-
-const arr = <T>(v: unknown): T[] => Array.isArray(v) ? v as T[] : [];
-
-// health / ping
-export const ping = (force = false): Promise<any> => get<any>('/health' + (force ? '?force=1' : ''));
-export const fetchHealthLogs = (): Promise<any[]> => get<any[]>('/health/logs');
-export const fetchHealthLog = (): Promise<{ log: any }> => get<any>('/health/log').then(r => ({ log: r?.log ?? r }));
-export const saveHealthLog = (payload: Record<string, any>): Promise<any> => post<any>('/health/log', payload);
-export const saveHealthCheck = (payload: Record<string, any>): Promise<any> => post<any>('/health/check', payload);
-export const fetchHealthSummary = (): Promise<any> => get<any>('/health/summary');
-
-// tasks
-export const fetchTasks = (): Promise<any[]> => get<any[]>('/tasks');
-export const patchTask = (id: string, p: Record<string, any>): Promise<any> => patch<any>(`/tasks/${id}`, p);
-export const createTask = (input: Record<string, any>): Promise<any> => post<any>('/tasks', input);
-export const deleteTask = (id: string): Promise<void> => del<void>(`/tasks/${id}`);
-
-// spends
-export const fetchSpends = (): Promise<any[]> => get<any[]>('/spends');
-export const fetchSpend = (date: string): Promise<{ entries: any[] }> => get<any>(`/spends?date=${encodeURIComponent(date)}`).then(r => ({ entries: arr(r?.entries ?? r) }));
-export const adjustSpend = (date: string, delta: number): Promise<{ entries: any[] }> => post<any>('/spends/adjust', { date, delta }).then(r => ({ entries: arr(r?.entries ?? r) }));
-export const addSpend = (input: Record<string, any>): Promise<any> => post<any>('/spends', input);
-export const reorderSpend = (ids: string[]): Promise<void> => post<void>('/spends/reorder', { ids });
-
-// workspaces
-export const listWorkspaces = (): Promise<any[]> => get<any[]>('/workspaces');
-export const createWorkspace = (name: string): Promise<any> => post<any>('/workspaces', { name });
-export const renameWorkspace = (id: string, name: string): Promise<any> => patch<any>(`/workspaces/${id}`, { name });
-export const deleteWorkspace = (id: string): Promise<void> => del<void>(`/workspaces/${id}`);
-
-// auth
-export const authLogin = (nick: string, password: string): Promise<any> => post<any>('/auth/login', { nick, password });
-export const authLogout = (): Promise<void> => post<void>('/auth/logout');
-export const authMe = (): Promise<any> => get<any>('/auth/me');
-
-// me
-export const meSummary = (): Promise<any> => get<any>('/me/summary');
-export const meHistory = (range: string): Promise<any> => get<any>(`/me/history?range=${encodeURIComponent(range)}`);
-export const meOffers = (): Promise<{ offers: any[] }> => get<any>('/me/offers').then(r => ({ offers: arr(r?.offers ?? r) }));
-
-// admin
-export const adminOverview = (): Promise<any[]> => get<any[]>('/admin/overview');
-export const adminRequests = (f: Record<string, any>): Promise<{ items: any[] }> => post<any>('/admin/requests', f).then(r => ({ items: arr(r?.items ?? r) }));
-export const adminHistory = (range: string): Promise<{ rows: any[] }> => get<any>(`/admin/history?range=${encodeURIComponent(range)}`).then(r => ({ rows: arr(r?.rows ?? r) }));
-export const adminOffers = (): Promise<{ rows: any[] }> => get<any>('/admin/offers').then(r => ({ rows: arr(r?.rows ?? r) }));
-export const adminSources = (): Promise<any> => get<any>('/admin/sources');
-
-// settings / misc
-export const patchSettings = (p: Record<string, any>): Promise<void> => patch<void>('/settings', p);
-export const fetchSettings = (): Promise<any> => get<any>('/settings');
-export const fetchCategories = (): Promise<any[]> => get<any[]>('/categories');
-export const fetchResults = (): Promise<any[]> => get<any[]>('/results');
-
-export function normalizeData(input: unknown): any {
-  const r = (input && typeof input === 'object') ? input as Record<string, unknown> : {};
-  return {
-    tasks: arr(r.tasks), spends: arr(r.spends ?? r.entries),
-    healthLogs: arr(r.healthLogs ?? r.logs), results: arr(r.results),
-    categories: arr(r.categories), workspaces: arr(r.workspaces),
-    settings: (r.settings && typeof r.settings === 'object') ? r.settings : {},
-    meta: { fetchedAt: new Date().toISOString(), partial: false, warnings: [] },
-  };
+interface ReqOpts {
+  method?: string;
+  body?: unknown;
+  timeout?: number;
+  retries?: number; // chỉ áp dụng cho GET, để tránh gửi trùng lệnh ghi khi mạng chập chờn
 }
 
-// ============================================================
-// JWT TOKEN STORAGE
-// ============================================================
-const TOKEN_KEY = 'auth.token';
-export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
-export const setToken = (t: string | null) => {
-  if (t) localStorage.setItem(TOKEN_KEY, t);
-  else localStorage.removeItem(TOKEN_KEY);
-};
-export const clearSession = () => localStorage.removeItem(TOKEN_KEY);
-// Connection status + heartbeat (dùng bởi ConnectionBanner, System)
-export interface ConnectionStatus {
-  ok: boolean;
-  latency: number;
-  workspace: string | null;
-  serverTime?: string;
-  lastCheck: string;
-}
+async function request<T = any>(path: string, opts: ReqOpts = {}): Promise<T> {
+  const { method = 'GET', body, timeout = 15000 } = opts;
+  const retries = opts.retries ?? (method === 'GET' ? 2 : 0);
+  const headers: Record<string, string> = {};
+  const ws = workspaceId();
+  if (ws) headers['X-Workspace-Id'] = ws;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
 
-export const fetchConnectionStatus = async (): Promise<ConnectionStatus> => {
-  const t0 = Date.now();
-  try {
-    const r = await get<any>('/health');
-    return {
-      ok: r?.status === 'ok' || r?.ok === true || !!r,
-      latency: Date.now() - t0,
-      workspace: r?.workspace ?? null,
-      serverTime: r?.time ?? r?.serverTime,
-      lastCheck: new Date().toISOString(),
-    };
-  } catch (e) {
-    return {
-      ok: false,
-      latency: Date.now() - t0,
-      workspace: null,
-      lastCheck: new Date().toISOString(),
-    };
-  }
-};
-
-/** Poll connection status định kỳ. Trả về stop() để dừng. */
-export function startHeartbeat(
-  onTick: (s: ConnectionStatus) => void,
-  intervalMs = 15000
-): { stop: () => void; immediate: () => Promise<void> } {
-  let timer: ReturnType<typeof setInterval> | null = null;
-  let stopped = false;
-
-  const tick = async () => {
-    if (stopped) return;
+  let lastErr: any;
+  for (let i = 0; i <= retries; i++) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeout);
     try {
-      const s = await fetchConnectionStatus();
-      onTick(s);
-    } catch { /* fetchConnectionStatus đã trả ok:false */ }
-  };
-
-  timer = setInterval(tick, intervalMs);
-  tick();   // lần đầu ngay lập tức
-
-  return {
-    stop: () => {
-      stopped = true;
-      if (timer) { clearInterval(timer); timer = null; }
-    },
-    immediate: tick,
-  };
+      const res = await fetch(BASE + path, {
+        method,
+        headers,
+        body: body !== undefined ? JSON.stringify(body) : undefined,
+        signal: ctrl.signal,
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const err: any = new Error(data?.error || res.statusText);
+        err.status = res.status;
+        err.data = data;
+        throw err;
+      }
+      return data as T;
+    } catch (e: any) {
+      lastErr = e;
+      if (e?.status !== undefined) break; // lỗi HTTP có mã rõ ràng (4xx/5xx) -> không thử lại
+      if (i < retries) await new Promise(r => setTimeout(r, 600 * (i + 1)));
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastErr;
 }
 
-// CRUD Spend (fix lỗi updateSpend, deleteSpend)
-export const updateSpend = (id: string, payload: Record<string, any>): Promise<any> =>
-  patch<any>(`/spends/${id}`, payload);
+// ---------- Kết nối ----------
+export const ping = (_immediate?: boolean) => request<{ ok: boolean; ts: number }>('/ping', { timeout: 4000, retries: 0 });
 
-export const deleteSpend = (id: string): Promise<void> =>
-  del<void>(`/spends/${id}`);
+// ---------- Tasks ----------
+export const fetchTasks = async (): Promise<AppData> => normalizeData(await request('/tasks'));
+export const createTask = (task: Partial<Task>) => request<Task>('/tasks', { method: 'POST', body: task });
+export const patchTask = (id: string, b: Record<string, unknown>) => request<Task>(`/tasks/${id}`, { method: 'PATCH', body: b });
+export const deleteTask = (id: string) => request<{ ok: boolean }>(`/tasks/${id}`, { method: 'DELETE' });
 
-// ============================================================
-// CONNECTION STATUS + HEARTBEAT (cho ConnectionBanner, System)
-// ============================================================
-export interface ConnectionStatus {
-  ok: boolean;
-  latency: number;
-  workspace: string | null;
-  serverTime?: string;
-  lastCheck: string;
-}
+// ---------- Settings ----------
+export const patchSettings = (b: { dailyLimitMin: number }) => request('/settings', { method: 'PATCH', body: b });
 
+// ---------- Health ----------
+export const fetchHealthLog = (date?: string) => request<{ log: HealthLog | null }>(`/health-log${date ? `?date=${date}` : ''}`);
+export const saveHealthLog = (b: Record<string, number>) => request<{ log: HealthLog }>('/health-log', { method: 'POST', body: b });
+export const saveHealthCheck = (b: Record<string, unknown>) => request<{ ok: boolean; id: string }>('/health-check', { method: 'POST', body: b });
+export const fetchHealthSummary = () => request('/health-checks/summary');
+export const fetchHealthLogs = () => request<{ items: HealthLog[] }>('/health-logs');
+
+// ---------- Spend ----------
+export const fetchSpend = (date: string) => request<{ date: string; entries: SpendEntry[]; expense: number; income: number; net: number }>(`/spend?date=${date}`);
+export const addSpend = (b: Partial<SpendEntry>) => request<SpendEntry>('/spend', { method: 'POST', body: b });
+export const updateSpend = (id: string, b: Partial<SpendEntry>) => request<SpendEntry>(`/spend/${id}`, { method: 'PATCH', body: b });
+export const deleteSpend = (id: string) => request<{ ok: boolean }>(`/spend/${id}`, { method: 'DELETE' });
+export const adjustSpend = (date: string, delta: number) => request<{ date: string; entries: SpendEntry[] }>('/spend/adjust', { method: 'POST', body: { date, delta } });
+export const reorderSpend = (ids: string[]) => request<{ ok: boolean }>('/spend/reorder', { method: 'PATCH', body: { ids } });
+
+// ---------- Danh tính / Workspace ----------
+// Tạo/đăng nhập workspace là thao tác idempotent (cùng nickname -> cùng id), nên an toàn để thử lại
+// và cần timeout dài hơn bình thường: đây thường là request ĐẦU TIÊN sau khi server Render (free tier)
+// ngủ, có thể mất 30-60s để thức dậy.
+export const createWorkspace = (nickname: string) =>
+  request<Workspace>('/workspaces', { method: 'POST', body: { nickname }, timeout: 45000, retries: 2 });
+export const authLogin = (nickname: string, password: string) =>
+  request<Workspace>('/auth/login', { method: 'POST', body: { nickname, password }, timeout: 45000, retries: 2 });
+export const renameWorkspace = (id: string, nickname: string) => request<Workspace>(`/workspaces/${id}`, { method: 'PATCH', body: { nickname } });
+export const listWorkspaces = () => request<Workspace[]>('/workspaces');
+
+// ---------- Không gian của tôi (me/*) ----------
+export const meSummary = () => request<Workspace>('/me/summary');
+export const meHistory = (range: string) => request<{ range: string; buckets: string[]; series: any[] }>(`/me/history?range=${range}`);
+export const meOffers = () => request<{ offers: any[] }>('/me/offers');
+export const meReset = () => request<{ ok: boolean }>('/me/reset', { method: 'DELETE' });
+
+// ---------- Quản trị (admin/*) ----------
+export const adminOverview = () => request<Workspace[]>('/admin/overview');
+export const adminRequests = (p: { feature?: string; category?: string; q?: string; limit?: number }) => {
+  const entries = Object.entries(p).filter(([, v]) => v !== undefined && v !== '') as [string, string][];
+  const qs = new URLSearchParams(entries).toString();
+  return request<{ total: number; items: any[] }>(`/admin/audit${qs ? `?${qs}` : ''}`);
+};
+export const adminHistory = (range: string) => request<{ range: string; rows: any[] }>(`/admin/history?range=${range}`);
+export const adminOffers = () => request<{ rows: any[] }>('/admin/offers');
+export const adminSources = () => request<{ mode: string; mongo: any; file: any }>('/admin/sources');
+export const adminConnection = () => request<ConnectionProbe>('/admin/connection');
+export const adminUserData = (id: string) => request<UserData>(`/admin/user/${id}/data`);

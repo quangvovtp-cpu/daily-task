@@ -1,3 +1,5 @@
+import type { AppData } from "../types";
+
 const nowIso = () => new Date().toISOString();
 const today = () => new Date().toISOString().slice(0, 10);
 
@@ -21,7 +23,7 @@ export const normalizeTask = (t: any) => ({
   updatedAt: t?.updatedAt || nowIso(),
 });
 
-export const normalizeData = (d: any) => ({
+export const normalizeData = (d: any): AppData => ({
   categories: Array.isArray(d?.categories) ? d.categories : [],
   tasks: Array.isArray(d?.tasks) ? d.tasks.map(normalizeTask) : [],
   results: Array.isArray(d?.results) ? d.results : [],

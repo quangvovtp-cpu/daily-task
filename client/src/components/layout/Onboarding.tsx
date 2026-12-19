@@ -56,6 +56,7 @@ export default function Onboarding() {
           </button>
         </div>
 
+        {busy && <p className="text-xs text-gray-500 bg-gray-50 rounded-lg px-3 py-2">⏳ Lần đầu có thể mất 30–60 giây để đánh thức server miễn phí, vui lòng chờ…</p>}
         {err && <p className="text-xs text-rose-600 bg-rose-50 rounded-lg px-3 py-2 break-words">⛔ {err}</p>}
 
         <button disabled={busy} onClick={goGuest}
