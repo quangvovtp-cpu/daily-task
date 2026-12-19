@@ -48,7 +48,7 @@ async function request<T>(path: string, init: RequestInit = {}, attempt = 0): Pr
   const text = await res.text();
   let data: unknown;
   try { data = text ? JSON.parse(text) : undefined; }
-  catch { throw new ApiError(res.status, 'PARSE', 'Body không phải JSON'); }
+  catch { throw new ApiError(res.status, 'PARSE', 'Server trả dữ liệu không hợp lệ'
   if (!res.ok) {
     const code = res.status === 401 ? 'UNAUTHORIZED' : res.status === 403 ? 'FORBIDDEN'
       : res.status === 404 ? 'NOT_FOUND' : res.status === 422 ? 'VALIDATION' : 'SERVER';
@@ -201,3 +201,10 @@ export interface ConnectionStatus {
   lastCheck: string;
 }
 
+
+// STATUS_MSG: human-friendly error messages
+const STATUS_MSG: Record<number, string> = {
+  400: 'Dữ liệu không hợp lệ', 401: 'Sai tên hoặc mật khẩu', 403: 'Không có quyền',
+  404: 'Không tìm thấy', 422: 'Vui lòng kiểm tra lại thông tin',
+  500: 'Lỗi server', 502: 'Server bận', 503: 'Server không phản hồi',
+};
