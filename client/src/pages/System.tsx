@@ -1,116 +1,131 @@
-import { useEffect, useState } from "react";
-import { RefreshCw, Server, Database, Globe, ExternalLink, Activity } from "lucide-react";
-import * as api from "../api/client";
+import { useEffect, useState } from 'react';
+import { Server, Database, Clock, Activity } from 'lucide-react';
+import { fetchConnectionStatus } from '../api/client';
 
-const API_BASE = import.meta.env.VITE_API_URL || "(same-origin proxy)";
-const RENDER = "https://daily-task-4lej.onrender.com";
+interface SystemStatus {
+  status: 'ok' | 'error';
+  db: string;
+  sources: any[];
+  lastSeen: string;
+  uptime: number;
+}
 
-export default function System() {
-  const [h, setH] = useState<any>(null);
-  const [d, setD] = useState<any>(null);
-  const [counts, setCounts] = useState<any>(null);
-  const [m, setM] = useState<any>(null);
-  const [ms, setMs] = useState<number | null>(null);
-  const [busy, setBusy] = useState(false);
+export function System() {
+  const [status, setStatus] = useState<SystemStatus | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  const probe = async () => {
-    setBusy(true);
-    const t0 = performance.now();
-    try {
-      const [health, debug, tasks, spend, summary, metrics] = await Promise.all([
-        api.health(), api.debug().catch(() => null), api.fetchTasks(),
-        api.fetchSpend().catch(() => ({ entries: [] })), api.fetchHealthSummary().catch(() => ({ responses: 0 })),
-        api.fetchRequestMetrics().catch(() => null),
-      ]);
-      setH(health); setD(debug); setM(metrics);
-      setCounts({ tasks: tasks.tasks.length, results: tasks.results.length, spends: spend.entries.length, responses: summary.responses });
-      setMs(Math.round(performance.now() - t0));
-    } catch { setH(null); }
-    setBusy(false);
-  };
-  useEffect(() => { probe(); }, []);
+  useEffect(() => {
+    const loadStatus = async () => {
+      try {
+        const data = await fetchConnectionStatus();
+        setStatus(data);
+      } catch (err) {
+        console.error('Failed to load system status:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  const Row = ({ label, value }: any) => (
-    <div className="flex justify-between text-xs py-1 border-b border-gray-50"><span className="text-gray-500">{label}</span><span className="font-medium">{value}</span></div>
-  );
-  const maxDaily = m ? Math.max(1, ...m.daily.map((x: any) => x.count)) : 1;
+    loadStatus();
+    const interval = setInterval(loadStatus, 10000); // Refresh mỗi 10s
+    return () => clearInterval(interval);
+  }, []);
+
+  if (loading) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="animate-pulse space-y-4">
+          <div className="h-8 bg-gray-200 rounded w-1/3"></div>
+          <div className="h-32 bg-gray-200 rounded"></div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!status) {
+    return (
+      <div className="p-6 max-w-4xl mx-auto">
+        <div className="bg-red-50 border border-red-200 rounded-lg p-6 text-center">
+          <p className="text-red-800">Không thể tải thông tin hệ thống</p>
+        </div>
+      </div>
+    );
+  }
+
+  const uptimeMinutes = Math.floor(status.uptime / 60);
+  const uptimeHours = Math.floor(uptimeMinutes / 60);
 
   return (
-    <div className="p-4 lg:p-6 max-w-3xl mx-auto pb-20 lg:pb-6 space-y-4">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold">System</h1>
-        <button onClick={probe} disabled={busy} className="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg bg-black text-white disabled:opacity-50">
-          <RefreshCw size={14} className={busy ? "animate-spin" : ""} /> Probe
-        </button>
-      </div>
+    <div className="p-6 max-w-4xl mx-auto space-y-6">
+      <h1 className="text-2xl font-bold text-gray-900">Hệ thống</h1>
 
-      <div className="grid sm:grid-cols-3 gap-3">
-        <div className="rounded-2xl border border-gray-100 p-4 bg-white">
-          <div className="flex items-center gap-2 mb-2"><Globe size={16} className="text-sky-500" /><p className="text-sm font-semibold">Frontend</p></div>
-          <Row label="Host" value="github.io (static)" />
-          <Row label="API base" value={API_BASE} />
-        </div>
-        <div className="rounded-2xl border border-gray-100 p-4 bg-white">
-          <div className="flex items-center gap-2 mb-2"><Server size={16} className="text-amber-500" /><p className="text-sm font-semibold">Backend</p></div>
-          <Row label="Status" value={h ? "online" : "offline"} />
-          <Row label="Latency" value={ms !== null ? `${ms} ms` : "—"} />
-          <Row label="Uptime" value={h ? `${h.uptimeSec}s` : "—"} />
-        </div>
-        <div className="rounded-2xl border border-gray-100 p-4 bg-white">
-          <div className="flex items-center gap-2 mb-2"><Database size={16} className="text-emerald-500" /><p className="text-sm font-semibold">Database</p></div>
-          <Row label="Engine" value={h?.db || "—"} />
-          <Row label="Tasks" value={counts?.tasks ?? "—"} />
-          <Row label="Spends" value={counts?.spends ?? "—"} />
-          <Row label="Check-ins" value={counts?.responses ?? "—"} />
-        </div>
-      </div>
-
-      {m && (
-        <div className="rounded-2xl border border-gray-100 p-4 bg-white space-y-3">
-          <div className="flex items-center gap-2"><Activity size={16} className="text-rose-500" /><p className="text-sm font-semibold">Người dùng tiếp cận sản phẩm</p></div>
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="rounded-xl bg-gray-50 p-2"><p className="text-xl font-black">{m.total}</p><p className="text-[10px] text-gray-500">requests</p></div>
-            <div className="rounded-xl bg-gray-50 p-2"><p className="text-xl font-black text-amber-500">{m.today}</p><p className="text-[10px] text-gray-500">hôm nay</p></div>
-            <div className="rounded-xl bg-gray-50 p-2"><p className="text-xl font-black text-emerald-600">{m.uniqueVisitors}</p><p className="text-[10px] text-gray-500">người dùng</p></div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="bg-white rounded-lg border border-gray-200 p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <Server size={24} className="text-blue-600" />
+            <h2 className="text-lg font-semibold">Server</h2>
           </div>
-          <div className="flex items-end gap-1 h-16">
-            {m.daily.map((x: any) => (
-              <div key={x.date} className="flex-1 flex flex-col items-center gap-1">
-                <div className="w-full rounded-t" style={{ height: `${(x.count / maxDaily) * 100}%`, minHeight: x.count ? 4 : 1, background: "linear-gradient(180deg,var(--amber),var(--rose))" }} />
-                <span className="text-[9px] text-gray-400">{x.date.slice(8)}</span>
+          <div className="space-y-2">
+            <div className="flex justify-between">
+              <span className="text-gray-600">Trạng thái:</span>
+              <span className={`font-medium ${status.status === 'ok' ? 'text-green-600' : 'text-red-600'}`}>
+                {status.status === 'ok' ? 'Hoạt động' : 'Lỗi'}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-600">Uptime:</span>
+              <span className="font-medium">
+                {uptimeHours > 0 ? `${uptimeHours}h ${uptimeMinutes % 60}m` : `${uptimeMinutes}m`}
+              </span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-600">Lần hoạt động cuối:</span>
+              <span className="font-medium text-sm">
+                {new Date(status.lastSeen).toLocaleString('vi-VN')}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="bg-white rounded-lg border border-gray-200 p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <Database size={24} className="text-green-600" />
+            <h2 className="text-lg font-semibold">Database</h2>
+          </div>
+          <div className="space-y-2">
+            <div className="flex justify-between">
+              <span className="text-gray-600">Loại:</span>
+              <span className="font-medium">{status.db}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-gray-600">Số nguồn dữ liệu:</span>
+              <span className="font-medium">{status.sources.length}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {status.sources.length > 0 && (
+        <div className="bg-white rounded-lg border border-gray-200 p-6">
+          <div className="flex items-center gap-3 mb-4">
+            <Activity size={24} className="text-purple-600" />
+            <h2 className="text-lg font-semibold">Nguồn dữ liệu</h2>
+          </div>
+          <div className="space-y-2">
+            {status.sources.map((source: any, idx: number) => (
+              <div key={idx} className="flex items-center justify-between p-3 bg-gray-50 rounded">
+                <div>
+                  <p className="font-medium text-sm">{source.type || 'Unknown'}</p>
+                  <p className="text-xs text-gray-500">{source.description || ''}</p>
+                </div>
+                <span className={`text-xs px-2 py-1 rounded ${source.active ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
+                  {source.active ? 'Active' : 'Inactive'}
+                </span>
               </div>
             ))}
           </div>
-          <div className="grid sm:grid-cols-2 gap-3">
-            <div>
-              <p className="text-xs font-semibold mb-1">Endpoint nóng</p>
-              {m.top.map((t: any) => (
-                <div key={t.path} className="flex justify-between text-[11px] py-0.5"><span className="text-gray-600 truncate">{t.path}</span><span className="font-bold">{t.count}</span></div>
-              ))}
-            </div>
-            <div>
-              <p className="text-xs font-semibold mb-1">Request gần nhất</p>
-              <div className="max-h-32 overflow-y-auto space-y-0.5">
-                {m.recent.map((r: any) => (
-                  <div key={r.id} className="text-[10px] text-gray-500 flex gap-1">
-                    <span className={r.status < 400 ? "text-emerald-600" : "text-rose-500"}>{r.status}</span>
-                    <span>{r.method}</span><span className="truncate flex-1">{r.path}</span><span>{r.ms}ms</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
         </div>
       )}
-
-      <div className="rounded-2xl border border-gray-100 p-4 bg-white space-y-2">
-        <p className="text-sm font-semibold">Mục đích từng đường link</p>
-        <a className="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-gray-50 hover:bg-gray-100" href={`${RENDER}/api/health`} target="_blank" rel="noreferrer"><span>{RENDER}/api/health</span><ExternalLink size={14} /></a>
-        <a className="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-gray-50 hover:bg-gray-100" href={`${RENDER}/api/metrics/requests`} target="_blank" rel="noreferrer"><span>{RENDER}/api/metrics/requests — nhật ký truy cập</span><ExternalLink size={14} /></a>
-        <a className="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-gray-50 hover:bg-gray-100" href="https://cloud.mongodb.com" target="_blank" rel="noreferrer"><span>cloud.mongodb.com — admin database</span><ExternalLink size={14} /></a>
-        <a className="flex items-center justify-between text-xs px-3 py-2 rounded-lg bg-gray-50 hover:bg-gray-100" href="https://quangvovtp-cpu.github.io/daily-task/" target="_blank" rel="noreferrer"><span>github.io/daily-task — link chia sẻ</span><ExternalLink size={14} /></a>
-        {d && <p className="text-[10px] text-gray-400">Node {d.node} · pid {d.pid}</p>}
-      </div>
     </div>
   );
 }

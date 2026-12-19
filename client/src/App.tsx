@@ -29,11 +29,17 @@ export default function App() {
     window.addEventListener("pageshow", onShow);
     api.ping(true).catch(() => {});
     const id = setInterval(() => { api.ping().catch(() => {}); }, 60000);
-    return () => { window.removeEventListener("hashchange", onHash); window.removeEventListener("pageshow", onShow); clearInterval(id); };
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      window.removeEventListener("pageshow", onShow);
+      clearInterval(id);
+    };
   }, []);
 
   useEffect(() => {
-    if (ready && !isAdmin && (page === "admin" || page === "system" || page === "settings" || page === "documents")) go("space");
+    if (ready && !isAdmin && (page === "admin" || page === "system" || page === "settings" || page === "documents")) {
+      go("space");
+    }
   }, [ready, isAdmin, page]);
 
   if (!ready) return (<><TopBar /><Onboarding /></>);
