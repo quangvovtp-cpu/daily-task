@@ -1,3 +1,38 @@
+// server.js
+require('dotenv').config();
+const express = require('express');
+const cors = require('cors');
+const mongoose = require('mongoose');
+
+const app = express();
+
+// Middleware
+app.use(cors({ origin: process.env.CLIENT_ORIGIN || true, credentials: true }));
+app.use(express.json());
+
+// MongoDB connect với retry
+const MONGODB_URI = process.env.MONGODB_URI;
+if (!MONGODB_URI || MONGODB_URI.includes('USER:PASS')) {
+  console.error('❌ MONGODB_URI thiếu hoặc còn placeholder. Sửa server/.env rồi chạy lại.');
+  process.exit(1);
+}
+
+mongoose.connect(MONGODB_URI)
+  .then(() => console.log('✅ MongoDB connected'))
+  .catch(err => { console.error('❌ MongoDB fail:', err.message); process.exit(1); });
+
+// Routes
+const authRoutes = require('./src/routes/auth');
+app.use('/api/auth', authRoutes);
+
+// Health
+app.get('/api/health', (_req, res) => res.json({ ok: true, time: new Date().toISOString() }));
+
+// 404 fallback
+app.use((_req, res) => res.status(404).json({ message: 'Route không tồn tại' }));
+
+const PORT = process.env.PORT || 3001;
+app.listen(PORT, () => console.log(`🚀 Server on :${PORT}`));
 const express = require("express");
 const cors = require("cors");
 const fs = require("fs");

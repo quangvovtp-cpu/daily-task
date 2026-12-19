@@ -32,6 +32,7 @@ async function request<T>(path: string, init: RequestInit = {}, attempt = 0): Pr
     Accept: 'application/json',
     ...((init.headers as Record<string, string>) ?? {}),
     ...wsHeaders(path),
+    ...(() => { const t = localStorage.getItem("auth.token"); return t ? { Authorization: "Bearer " + t } : {}; })(),
   };
   if (init.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
   let res: Response;
@@ -125,6 +126,16 @@ export function normalizeData(input: unknown): any {
   };
 }
 
+// ============================================================
+// JWT TOKEN STORAGE
+// ============================================================
+const TOKEN_KEY = 'auth.token';
+export const getToken = (): string | null => localStorage.getItem(TOKEN_KEY);
+export const setToken = (t: string | null) => {
+  if (t) localStorage.setItem(TOKEN_KEY, t);
+  else localStorage.removeItem(TOKEN_KEY);
+};
+export const clearSession = () => localStorage.removeItem(TOKEN_KEY);
 // Connection status + heartbeat (dùng bởi ConnectionBanner, System)
 export interface ConnectionStatus {
   ok: boolean;
