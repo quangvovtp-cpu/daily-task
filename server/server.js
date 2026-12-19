@@ -1,7 +1,3 @@
-
-// @audit-mount-v1
-const auditLogger = require('./src/middleware/auditLogger');
-const auditRoutes = require('./src/routes/audit');
 const express = require("express");
 const cors = require("cors");
 const fs = require("fs");
@@ -17,9 +13,11 @@ const app = express();
 const ALLOWED = ["http://localhost:5173", "http://127.0.0.1:5173", process.env.ALLOWED_ORIGIN].filter(Boolean);
 app.use(cors({ origin: (o, cb) => { const ok = !o || ALLOWED.includes(o) || /\.github\.io$/.test(o) || process.env.NODE_ENV !== "production"; cb(ok ? null : new Error("CORS"), ok); } }));
 app.use(express.json());
-app.use('/api/audit', auditRoutes);
-app.use('/api/auth', authRoutes);
-app.use(auditLogger);
+// @file-auth-mount-v1
+app.use(require('./src/middleware/auditFile'));
+app.use('/api/auth', require('./src/routes/authFile'));
+app.use('/api/audit', require('./src/routes/auditFile'));
+
 app.use((req, _res, next) => { req.ws = String(req.headers["x-workspace-id"] || "owner"); next(); });
 app.use(MET.middleware);
 
@@ -196,6 +194,21 @@ app.get("/api/admin/user/:id/data", async (q, r) => {
     resM.find({ workspaceId: id }).sort({ completedAt: -1 }).limit(50),
   ]);
   r.json({ workspace: w, tasks: t.map(mapT), healthlogs: h, spends: sp, results: re });
+});
+// Dữ liệu thô của CHÍNH người gọi (không cần quyền admin) - dùng cho trang "Dữ liệu" tab User.
+// Hoạt động cả khi không có Mongo (file-mode) bằng cách đọc trực tiếp từ fileStore qua các router con.
+const fileStore = require("./fileStore");
+app.get("/api/me/data", async (q, r) => {
+  const id = q.ws;
+  const w = WS ? await WS.findOne({ id }) : { id, nickname: id === "owner" ? "Stevie" : id.slice(0, 8) };
+  const d = await store.getAll(id);
+  const HL = models ? models.mongoose.model("HealthLog") : fileStore.collection("healthlogs");
+  const SP = models ? models.mongoose.model("Spend") : fileStore.collection("spends");
+  const [h, sp] = await Promise.all([
+    HL.find({ workspaceId: id }).sort({ createdAt: -1 }).limit(50),
+    SP.find({ workspaceId: id }).sort({ order: 1 }).limit(100),
+  ]);
+  r.json({ workspace: w, tasks: d.tasks, healthlogs: h, spends: sp, results: d.results });
 });
 app.get("/api/admin/connection", async (q, r) => {
   const t0 = Date.now();
