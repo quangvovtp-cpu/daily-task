@@ -189,3 +189,15 @@ export const updateSpend = (id: string, payload: Record<string, any>): Promise<a
 
 export const deleteSpend = (id: string): Promise<void> =>
   del<void>(`/spends/${id}`);
+
+// ============================================================
+// CONNECTION STATUS + HEARTBEAT (cho ConnectionBanner, System)
+// ============================================================
+export interface ConnectionStatus {
+  ok: boolean;
+  latency: number;
+  workspace: string | null;
+  serverTime?: string;
+  lastCheck: string;
+}
+
