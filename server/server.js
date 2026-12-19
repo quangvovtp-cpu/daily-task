@@ -17,6 +17,9 @@ app.use(require("./src/middleware/auditFile"));
 app.use("/api/auth", require("./src/routes/authFile"));
 app.use("/api/audit", require("./src/routes/auditFile"));
 
+// @early-mounts-v3
+app.use(express.json());
+
 const ALLOWED = ["http://localhost:5173", "http://127.0.0.1:5173", process.env.ALLOWED_ORIGIN].filter(Boolean);
 app.use(cors({ origin: (o, cb) => { const ok = !o || ALLOWED.includes(o) || /\.github\.io$/.test(o) || process.env.NODE_ENV !== "production"; cb(ok ? null : new Error("CORS"), ok); } }));
 app.use(express.json());
