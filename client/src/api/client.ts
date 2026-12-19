@@ -1,9 +1,10 @@
+const API_BASE = ((import.meta as any).env && (import.meta as any).env.VITE_API_BASE) || '';
 import { normalizeData } from '../lib/normalize';
 import type { AppData, Task, SpendEntry, HealthLog, Workspace, ConnectionProbe, UserData } from '../types';
 
 // Dev: trống -> Vite proxy /api sang http://127.0.0.1:3001 (xem vite.config.js).
 // Prod (GitHub Pages): đặt trong client/.env.production, vd VITE_API_URL=https://daily-task-4lej.onrender.com/api
-const BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+const BASE = API_BASE + '/api';
 const WS_KEY = 'ws'; // trùng key mà store/useWorkspace.ts dùng để lưu workspace hiện tại
 
 function workspaceId(): string {
@@ -93,12 +94,8 @@ export const reorderSpend = (ids: string[]) => request<{ ok: boolean }>('/spend/
 // ngủ, có thể mất 30-60s để thức dậy.
 export const createWorkspace = (nickname: string) =>
   request<Workspace>('/workspaces', { method: 'POST', body: { nickname }, timeout: 45000, retries: 2 });
-export const authLogin = async (username: string, password: string): Promise<any> => {
-  if (!username || !username.trim() || !password) throw new ApiError(400, "VALIDATION", "Vui lòng nhập đủ tên và mật khẩu");
-  const r = await post<any>("/auth/login", { username: username.trim().toLowerCase(), password });
-  if (r && r.token) setToken(r.token);
-  return r;
-};
+export const authLogin = (nickname: string, password: string) =>
+  request<Workspace>('/auth/login', { method: 'POST', body: { nickname, password }, timeout: 45000, retries: 2 });
 export const renameWorkspace = (id: string, nickname: string) => request<Workspace>(`/workspaces/${id}`, { method: 'PATCH', body: { nickname } });
 export const listWorkspaces = () => request<Workspace[]>('/workspaces');
 
@@ -106,6 +103,7 @@ export const listWorkspaces = () => request<Workspace[]>('/workspaces');
 export const meSummary = () => request<Workspace>('/me/summary');
 export const meHistory = (range: string) => request<{ range: string; buckets: string[]; series: any[] }>(`/me/history?range=${range}`);
 export const meOffers = () => request<{ offers: any[] }>('/me/offers');
+export const meData = () => request<UserData>('/me/data');
 export const meReset = () => request<{ ok: boolean }>('/me/reset', { method: 'DELETE' });
 
 // ---------- Quản trị (admin/*) ----------
@@ -120,10 +118,3 @@ export const adminOffers = () => request<{ rows: any[] }>('/admin/offers');
 export const adminSources = () => request<{ mode: string; mongo: any; file: any }>('/admin/sources');
 export const adminConnection = () => request<ConnectionProbe>('/admin/connection');
 export const adminUserData = (id: string) => request<UserData>(`/admin/user/${id}/data`);
-
-function authBearerHeader(path: string): Record<string, string> {
-  const clean = path.replace(/^\/api/, "");
-  const PUB = ["/health", "/auth/login", "/auth/register"];
-  if (PUB.some(x => clean.startsWith(x))) return {};
-  try { const t = localStorage.getItem("auth.token"); return t ? { Authorization: "Bearer " + t } : {}; } catch { return {}; }
-}

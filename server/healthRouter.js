@@ -1,14 +1,18 @@
 const express = require("express");
-const mongoose = require("mongoose");
 const crypto = require("crypto");
+const fileStore = require("./fileStore");
 const router = express.Router();
 
-const HealthLog = mongoose.model("HealthLog", new mongoose.Schema({
-  id: String, workspaceId: String, date: String, respondentId: String, respondentName: String, consent: Boolean,
-  sleepHours: Number, sleepQuality: Number, steps: Number, exerciseMin: Number,
-  waterMl: Number, mealsQuality: Number, mealsCount: Number, caloriesKcal: Number,
-  mood: Number, stress: Number, createdAt: String,
-}, { collection: "healthlogs" }));
+// Có MONGODB_URI -> dùng Mongo; không có -> dùng file JSON cục bộ (fileStore.js), để chạy được ở local dev.
+const USE_MONGO = !!process.env.MONGODB_URI;
+const HealthLog = USE_MONGO
+  ? require("mongoose").model("HealthLog", new (require("mongoose").Schema)({
+      id: String, workspaceId: String, date: String, respondentId: String, respondentName: String, consent: Boolean,
+      sleepHours: Number, sleepQuality: Number, steps: Number, exerciseMin: Number,
+      waterMl: Number, mealsQuality: Number, mealsCount: Number, caloriesKcal: Number,
+      mood: Number, stress: Number, createdAt: String,
+    }, { collection: "healthlogs" }))
+  : fileStore.collection("healthlogs");
 
 const today = () => new Date().toISOString().slice(0, 10);
 const clean = b => ({

@@ -12,6 +12,7 @@ import HealthCheck from "./pages/HealthCheck";
 import System from "./pages/System";
 import Admin from "./pages/Admin";
 import UserSpace from "./pages/UserSpace";
+import DataPage from "./pages/DataPage";
 import { useWorkspace } from "./store/useWorkspace";
 import { useRoute } from "./store/useRoute";
 import { useApp } from "./store/useAppStore";
@@ -56,6 +57,7 @@ export default function App() {
         {page === "system" && isAdmin && <System />}
         {page === "admin" && isAdmin && <Admin />}
         {page === "space" && <UserSpace />}
+        {page === "data" && <DataPage />}
       </main>
       <BottomNav currentPage={page} onNavigate={go} />
     </div>

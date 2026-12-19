@@ -1,12 +1,15 @@
 const express = require("express");
-const mongoose = require("mongoose");
 const crypto = require("crypto");
+const fileStore = require("./fileStore");
 const router = express.Router();
 
-const Spend = mongoose.model("Spend", new mongoose.Schema({
-  id: String, workspaceId: String, date: String, label: String, category: String, amount: Number,
-  kind: String, note: String, order: Number, createdAt: String, updatedAt: String,
-}, { collection: "spends" }));
+const USE_MONGO = !!process.env.MONGODB_URI;
+const Spend = USE_MONGO
+  ? require("mongoose").model("Spend", new (require("mongoose").Schema)({
+      id: String, workspaceId: String, date: String, label: String, category: String, amount: Number,
+      kind: String, note: String, order: Number, createdAt: String, updatedAt: String,
+    }, { collection: "spends" }))
+  : fileStore.collection("spends");
 
 const today = () => new Date().toISOString().slice(0, 10);
 const now = () => new Date().toISOString();

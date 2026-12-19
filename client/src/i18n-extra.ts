@@ -30,6 +30,10 @@ const UI: Record<Lang, Record<string, string>> = {
 const NEW: Record<Lang, Record<string, string>> = {
   en: {
     nav_admin: "Admin", nav_system: "System", nav_settings: "Settings", nav_documents: "Documents",
+    nav_data: "Data", dt_title: "Data", dt_tab_admin: "Admin ({name})", dt_tab_user: "My data",
+    dt_pick_user: "Choose a user", dt_empty: "No rows yet.", dt_loading: "Loading…", dt_rows: "{n} rows",
+    dt_col_when: "When", dt_col_type: "Type", dt_col_title: "Title / note", dt_col_status: "Status", dt_col_amount: "Amount", dt_col_category: "Category",
+    dt_sec_tasks: "Tasks", dt_sec_health: "Health check-ins", dt_sec_spend: "Spend",
     sp_title: "My space", sp_reload: "Reload", sp_export: "Export my data", sp_today: "Your today", sp_tasks_status: "Task status",
     sp_add_task_ph: "Add a new task...", sp_new_spend_ph: "New expense...", sp_health_cta: "Enter / update today's check-in",
     sp_reset: "Delete all my data", sp_reset_q: "Delete all your data (tasks, check-ins, spends, results)? This cannot be undone.", sp_reset_yes: "Delete everything, start over",
@@ -42,6 +46,10 @@ const NEW: Record<Lang, Record<string, string>> = {
   },
   vi: {
     nav_admin: "Quản trị", nav_system: "Hệ thống", nav_settings: "Cài đặt", nav_documents: "Tài liệu",
+    nav_data: "Dữ liệu", dt_title: "Dữ liệu", dt_tab_admin: "Admin ({name})", dt_tab_user: "Của tôi",
+    dt_pick_user: "Chọn người dùng", dt_empty: "Chưa có dữ liệu.", dt_loading: "Đang tải…", dt_rows: "{n} dòng",
+    dt_col_when: "Thời điểm", dt_col_type: "Loại", dt_col_title: "Tiêu đề / ghi chú", dt_col_status: "Trạng thái", dt_col_amount: "Số tiền", dt_col_category: "Danh mục",
+    dt_sec_tasks: "Nhiệm vụ", dt_sec_health: "Check-in sức khỏe", dt_sec_spend: "Chi tiêu",
     sp_title: "Không gian của tôi", sp_reload: "Tải lại", sp_export: "Tải dữ liệu của tôi", sp_today: "Hôm nay của bạn", sp_tasks_status: "Trạng thái nhiệm vụ",
     sp_add_task_ph: "Thêm nhiệm vụ mới...", sp_new_spend_ph: "Khoản chi mới...", sp_health_cta: "Nhập / cập nhật check-in hôm nay",
     sp_reset: "Xóa toàn bộ dữ liệu của tôi", sp_reset_q: "Xóa toàn bộ dữ liệu của bạn (nhiệm vụ, check-in, chi tiêu, kết quả)? Không hoàn tác được.", sp_reset_yes: "Xóa hết, làm lại từ đầu",

@@ -6,3 +6,7 @@ dist/
 .DS_Store
 server/db.json
 server/db.json.tmp
+server/healthlogs.json
+server/healthlogs.json.tmp
+server/spends.json
+server/spends.json.tmp

@@ -10,13 +10,16 @@ const mark = name => MILESTONES.push({ name, ts: new Date().toISOString() });
 mark("process:start");
 
 const app = express();
+// @early-mounts-v3
+app.use(express.json());
+app.get("/api/health", (_req, res) => res.json({ ok: true, time: new Date().toISOString(), db: process.env.MONGODB_URI ? "mongo" : "file" }));
+app.use(require("./src/middleware/auditFile"));
+app.use("/api/auth", require("./src/routes/authFile"));
+app.use("/api/audit", require("./src/routes/auditFile"));
+
 const ALLOWED = ["http://localhost:5173", "http://127.0.0.1:5173", process.env.ALLOWED_ORIGIN].filter(Boolean);
 app.use(cors({ origin: (o, cb) => { const ok = !o || ALLOWED.includes(o) || /\.github\.io$/.test(o) || process.env.NODE_ENV !== "production"; cb(ok ? null : new Error("CORS"), ok); } }));
 app.use(express.json());
-// @file-auth-mount-v1
-app.use(require('./src/middleware/auditFile'));
-app.use('/api/auth', require('./src/routes/authFile'));
-app.use('/api/audit', require('./src/routes/auditFile'));
 
 app.use((req, _res, next) => { req.ws = String(req.headers["x-workspace-id"] || "owner"); next(); });
 app.use(MET.middleware);
@@ -230,7 +233,6 @@ app.get("/api/admin/connection", async (q, r) => {
 });
 
 app.get("/api/ping", (_q, r) => r.json({ ok: true, ts: Date.now() }));
-app.get("/api/health", async (q, r) => { const d = await store.getAll(q.ws); r.json({ ok: true, db: USE_MONGO ? "mongodb" : "file", tasks: d.tasks.length, time: now() }); });
 app.get("/api/tasks", async (q, r) => r.json(await store.getAll(q.ws)));
 app.post("/api/tasks", async (q, r) => r.status(201).json(await store.create(q.ws, q.body)));
 app.patch("/api/tasks/:id", async (q, r) => { const o = await store.patch(q.ws, q.params.id, q.body);

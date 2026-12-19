@@ -1,9 +1,10 @@
+const API_BASE = ((import.meta as any).env && (import.meta as any).env.VITE_API_BASE) || '';
 // @data-audit-panel-v1
 import { useEffect, useState } from 'react';
 type Row = Record<string, any>;
 const tok = () => { try { return localStorage.getItem('auth.token') || ''; } catch { return ''; } };
 async function api(path: string): Promise<any> {
-  const r = await fetch('/api' + path, { headers: { Authorization: 'Bearer ' + tok() } });
+  const r = await fetch(API_BASE + '/api' + path, { headers: { Authorization: 'Bearer ' + tok() } });
   const t = await r.text();
   try { return JSON.parse(t); } catch { throw new Error('Backend chưa chạy hoặc không trả JSON (GitHub Pages không có server).'); }
 }

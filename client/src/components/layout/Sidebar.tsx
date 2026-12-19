@@ -1,4 +1,4 @@
-import { LayoutDashboard, BarChart3, FileText, Settings, HeartPulse, Server, Shield, UserRound } from "lucide-react";
+import { LayoutDashboard, BarChart3, FileText, Settings, HeartPulse, Server, Shield, UserRound, Table2 } from "lucide-react";
 import { useApp } from "../../store/useAppStore";
 import { useUI } from "../../store/useUI";
 import { useLang } from "../../store/useLang";
@@ -17,6 +17,7 @@ export default function Sidebar({ currentPage, onNavigate }: { currentPage: stri
     { icon: LayoutDashboard, k: "nav_dashboard", page: "dashboard", admin: false },
     { icon: HeartPulse, k: "nav_health", page: "checkup", admin: false },
     { icon: BarChart3, k: "nav_analytics", page: "analytics", admin: false },
+    { icon: Table2, k: "nav_data", page: "data", admin: false },
     { icon: FileText, k: "nav_documents", page: "documents", admin: true },
     { icon: Settings, k: "nav_settings", page: "settings", admin: true },
     { icon: Server, k: "nav_system", page: "system", admin: true },

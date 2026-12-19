@@ -1,0 +1,16 @@
+[
+  {
+    "id": "u179770681677134n4",
+    "username": "smoke18354",
+    "passwordHash": "$2b$12$t2YDljjMQbKnRrVJm8goJ.SC959G10jGxa29Gq/Zqkl9mL.GtPO5q",
+    "role": "admin",
+    "createdAt": "2026-12-19T19:00:17.180Z"
+  },
+  {
+    "id": "u179770881731243fe",
+    "username": "smoke26190",
+    "passwordHash": "$2b$12$O905P.SXZrrP6po7RAVKmuIM/oUMgzoIYKGkqPY2RglDQs5yOkwri",
+    "role": "user",
+    "createdAt": "2026-12-19T19:33:37.703Z"
+  }
+]
