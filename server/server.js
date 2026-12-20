@@ -21,7 +21,7 @@ app.use("/api/audit", require("./src/routes/auditFile"));
 app.use(express.json());
 
 const ALLOWED = ["http://localhost:5173", "http://127.0.0.1:5173", process.env.ALLOWED_ORIGIN].filter(Boolean);
-app.use(cors({ origin: (o, cb) => { const ok = !o || ALLOWED.includes(o) || /\.github\.io$/.test(o) || process.env.NODE_ENV !== "production"; cb(ok ? null : new Error("CORS"), ok); } }));
+app.use(cors({ origin: true, credentials: true }));
 app.use(express.json());
 
 app.use((req, _res, next) => { req.ws = String(req.headers["x-workspace-id"] || "owner"); next(); });
