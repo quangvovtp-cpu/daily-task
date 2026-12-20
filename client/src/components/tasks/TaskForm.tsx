@@ -1,7 +1,22 @@
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { useApp } from "../../store/useAppStore";
 import { useUI } from "../../store/useUI";
 import { useLang } from "../../store/useLang";
+type FieldProps = {
+  label: string;
+  children: ReactNode;
+};
+
+function Field({ label, children }: FieldProps) {
+  return (
+    <label className="block text-xs text-gray-500 mb-2">
+      {label}
+      {children}
+    </label>
+  );
+}
+
 export default function TaskForm() {
   const { add, tasks, categories } = useApp();
   const { date, setShowForm } = useUI();
@@ -15,7 +30,6 @@ export default function TaskForm() {
       subtasks: f.subtasks.split("\n").filter(Boolean).map((x, i) => ({ id: "s" + Date.now() + i, title: x, done: false })) });
     setShowForm(false);
   };
-  const Field = ({ label, children }: any) => <label className="block text-xs text-gray-500 mb-2">{label}{children}</label>;
   const inp = "w-full mt-1 px-2 py-1.5 border border-gray-200 rounded-lg text-sm text-gray-800";
   return (
     <div className="fixed inset-0 bg-black/40 grid place-items-center z-50 p-4" onClick={() => setShowForm(false)}>

@@ -31,9 +31,9 @@ export default function Dashboard() {
   const nickname = useWorkspace(s => s.nickname);
   const [log, setLog] = useState<any>(null);
 
-  useEffect(() => { check(); api.fetchHealthLog().then(({ log }) => setLog(log)).catch(() => {}); }, []);
+  useEffect(() => { check(); api.fetchHealthLog().then(({ log }) => setLog(log)).catch(() => {}); }, [check]);
   const spendTotal = spendEntries.filter(e => e.kind !== "income").reduce((s, e) => s + e.amount, 0);
-  useEffect(() => { scan(tasks, log, settings, spendTotal, BUDGET); }, [tasks, log, spendTotal]);
+  useEffect(() => { scan(tasks, log, settings, spendTotal, BUDGET); }, [scan, tasks, log, settings, spendTotal]);
 
   const count = tasks.filter(x => x.date === date).length;
   const cons = consequences(tasks, settings.dailyLimitMin);

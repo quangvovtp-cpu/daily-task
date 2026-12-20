@@ -8,7 +8,14 @@ export default function SourcesPanel() {
   const [s, setS] = useState<any>(null);
   const [busy, setBusy] = useState(false);
   const pull = async () => { setBusy(true); try { setS(await api.adminSources()); } catch {} setBusy(false); };
-  useEffect(() => { pull(); }, []);
+  useEffect(() => {
+    let active = true;
+    api.adminSources()
+      .then(data => { if (active) setS(data); })
+      .catch(() => {})
+      .finally(() => { if (active) setBusy(false); });
+    return () => { active = false; };
+  }, []);
   if (!s) return null;
   const m = s.mongo, f = s.file;
   const empty = s.mode === "file" || (m && m.workspaces === 0 && m.tasks === 0);

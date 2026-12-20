@@ -16,12 +16,12 @@ export default function SpaceProfile() {
   const [toast, setToast] = useState("");
   const [confirmLeave, setConfirmLeave] = useState(false);
 
-  const load = useCallback(async () => {
-    setBusy(true);
+  const load = useCallback(async (showBusy = true) => {
+    if (showBusy) setBusy(true);
     try { setW(await api.meSummary() as Workspace); } catch { setW(null); }
     setBusy(false);
   }, []);
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(false); }, [load]);
   useEffect(() => { setName(nickname); }, [nickname]);
 
   const ping = (m: string) => { setToast(m); setTimeout(() => setToast(""), 1800); };
@@ -73,7 +73,7 @@ export default function SpaceProfile() {
             </>
           )}
         </div>
-        <button onClick={load} disabled={busy} className="w-8 h-8 grid place-items-center rounded-lg bg-white/70 text-gray-600 shrink-0 disabled:opacity-40">
+        <button onClick={() => load()} disabled={busy} className="w-8 h-8 grid place-items-center rounded-lg bg-white/70 text-gray-600 shrink-0 disabled:opacity-40">
           <RefreshCw size={14} className={busy ? "animate-spin" : ""} />
         </button>
       </div>

@@ -1,8 +1,33 @@
 import { useEffect, useState } from "react";
 import { Droplets, Moon, Footprints, HeartPulse, Brain, Flame } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import * as api from "../../api/client";
 import { dailyCapacity } from "../../lib/domain";
 import { useLang } from "../../store/useLang";
+
+
+type MetricCardProps = {
+  icon: LucideIcon;
+  label: string;
+  value: string | number;
+  unit: string;
+  tint: string;
+};
+
+function MetricCard({ icon: Icon, label, value, unit, tint }: MetricCardProps) {
+  return (
+    <div className="rounded-2xl p-3 bg-white/80 backdrop-blur border border-white shadow-sm min-w-0">
+      <div className="flex items-center gap-1.5 mb-1 min-w-0">
+        <Icon size={14} style={{ color: tint }} className="shrink-0" />
+        <span className="text-[10px] text-gray-500 truncate">{label}</span>
+      </div>
+      <p className="text-lg font-bold truncate" style={{ color: tint }}>
+        {value}
+        <span className="text-[10px] font-normal text-gray-400 ml-0.5">{unit}</span>
+      </p>
+    </div>
+  );
+}
 
 export default function MetricOffers() {
   const t = useLang(s => s.t);
@@ -30,22 +55,17 @@ export default function MetricOffers() {
   if ((log.caloriesKcal || 0) > 2500) offers.push(t("o_cal"));
   if (!offers.length) offers.push(t("o_good"));
 
-  const Card = ({ icon: I, label, value, unit, tint }: any) => (
-    <div className="rounded-2xl p-3 bg-white/80 backdrop-blur border border-white shadow-sm min-w-0">
-      <div className="flex items-center gap-1.5 mb-1 min-w-0"><I size={14} style={{ color: tint }} className="shrink-0" /><span className="text-[10px] text-gray-500 truncate">{label}</span></div>
-      <p className="text-lg font-bold truncate" style={{ color: tint }}>{value}<span className="text-[10px] font-normal text-gray-400 ml-0.5">{unit}</span></p>
-    </div>
-  );
+
   return (
     <div className="grad-health rounded-2xl p-4 space-y-3 min-w-0 max-w-full">
       <p className="text-sm font-semibold">Số liệu từ Daily check-in</p>
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 min-w-0">
-        <Card icon={Moon} label={t("m_recovery")} value={recovery} unit="%" tint="var(--violet)" />
-        <Card icon={Droplets} label={t("m_water")} value={log.waterMl} unit="ml" tint="var(--sky)" />
-        <Card icon={Footprints} label={t("m_steps")} value={log.steps} unit="bước" tint="var(--emerald)" />
-        <Card icon={Flame} label={t("m_cal")} value={log.caloriesKcal || 0} unit="kcal" tint="var(--rose)" />
-        <Card icon={HeartPulse} label={t("m_balance")} value={balance > 0 ? `+${balance}` : balance} unit="/5" tint="var(--rose)" />
-        <Card icon={Brain} label={t("m_focus")} value={cap} unit="đv" tint="var(--amber)" />
+        <MetricCard icon={Moon} label={t("m_recovery")} value={recovery} unit="%" tint="var(--violet)" />
+        <MetricCard icon={Droplets} label={t("m_water")} value={log.waterMl} unit="ml" tint="var(--sky)" />
+        <MetricCard icon={Footprints} label={t("m_steps")} value={log.steps} unit="bước" tint="var(--emerald)" />
+        <MetricCard icon={Flame} label={t("m_cal")} value={log.caloriesKcal || 0} unit="kcal" tint="var(--rose)" />
+        <MetricCard icon={HeartPulse} label={t("m_balance")} value={balance > 0 ? `+${balance}` : balance} unit="/5" tint="var(--rose)" />
+        <MetricCard icon={Brain} label={t("m_focus")} value={cap} unit="đv" tint="var(--amber)" />
       </div>
       <div className="flex flex-wrap gap-1.5 min-w-0">
         {offers.map((o, i) => (

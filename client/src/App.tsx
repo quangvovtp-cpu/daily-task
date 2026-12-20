@@ -33,7 +33,7 @@ export default function App() {
       window.removeEventListener("hashchange", onHash);
       window.removeEventListener("pageshow", onShow);
     };
-  }, []);
+  }, [page, sync]);
 
   useEffect(() => {
     if (ready && !isAdmin && (page === "admin" || page === "system" || page === "settings" || page === "documents")) {
