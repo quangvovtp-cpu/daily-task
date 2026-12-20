@@ -12,6 +12,7 @@ mark("process:start");
 const app = express();
 // @early-mounts-v3
 app.use(express.json());
+app.use("/api/admin", require("./src/routes/adminData"));
 app.get("/api/health", (_req, res) => res.json({ ok: true, time: new Date().toISOString(), db: process.env.MONGODB_URI ? "mongo" : "file" }));
 app.use(require("./src/middleware/auditFile"));
 app.use("/api/auth", require("./src/routes/authFile"));
