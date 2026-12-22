@@ -12,7 +12,9 @@ const AUDIT = path.join(ROOT, 'audit.json');
 const readJSON = (p, f) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return f; } };
 const writeJSON = (p, v) => fs.writeFileSync(p, JSON.stringify(v, null, 2));
 function mongo() { try { const m = require('mongoose'); return m.connection && m.connection.readyState === 1 ? m.connection.db : null; } catch { return null; } }
-function fieldsOf(recs) { const s = new Set(); for (const r of (recs || []).slice(0, 200)) if (r && typeof r === 'object') Object.keys(r).forEach(k => s.add(k)); return [...s].slice(0, 40); }
+function cleanRec(r) { if (!r || typeof r !== 'object') return r; const o = Array.isArray(r) ? [] : {}; for (const k of Object.keys(r)) { if (/port/i.test(k)) continue; let v = r[k]; if (typeof v === 'string' && (k === 'ip' || /^\d{1,3}(\.\d{1,3}){3}:\d+$/.test(v))) v = v.split(':')[0]; o[k] = v; } return o; }
+function matchUser(r, u) { if (!r) return false; if (String(r.id || r._id || '') === u) return true; return ['username', 'user', 'assignee', 'owner', 'createdBy', 'userId', 'name'].some(k => String(r[k] || '').toLowerCase() === u.toLowerCase()); }
+function fieldsOf(recs) { const s = new Set(); for (const r of (recs || []).slice(0, 200)) if (r && typeof r === 'object') Object.keys(r).forEach(k => { if (!/port/i.test(k)) s.add(k); }); return [...s].slice(0, 40); }
 function fileCollections() {
   const map = {};
   const add = (name, get, set) => { map[name] = { get, set, source: 'file' }; };
@@ -23,6 +25,8 @@ function fileCollections() {
     if (Array.isArray(v)) add(k, () => readJSON(DB, {})[k] || [], arr => { const o = readJSON(DB, {}); o[k] = arr; writeJSON(DB, o); });
     else if (v && typeof v === 'object') for (const k2 of Object.keys(v)) if (Array.isArray(v[k2])) add(k + '.' + k2, () => (readJSON(DB, {})[k] || {})[k2] || [], arr => { const o = readJSON(DB, {}); o[k] = o[k] || {}; o[k][k2] = arr; writeJSON(DB, o); });
   }
+  add('requests', () => readJSON(path.join(ROOT, 'requests.json'), []), v => writeJSON(path.join(ROOT, 'requests.json'), v));
+  add('workspaces', () => readJSON(path.join(ROOT, 'workspaces.json'), []), v => writeJSON(path.join(ROOT, 'workspaces.json'), v));
   add('users', () => readJSON(USERS, []), v => writeJSON(USERS, v));
   add('audit', () => readJSON(AUDIT, []), v => writeJSON(AUDIT, v));
   return map;
@@ -38,8 +42,8 @@ async function listCols() {
   return Object.keys(map).map(n => { const r = map[n].get(); return { name: n, count: r.length, fields: fieldsOf(r), source: 'file' }; });
 }
 async function getRecs(name, limit) {
-  const db = mongo(); if (db) return await db.collection(name).find().limit(limit).toArray();
-  const map = fileCollections(); if (!map[name]) return null; return map[name].get().slice(0, limit);
+  const db = mongo(); if (db) return (await db.collection(name).find().limit(limit).toArray()).map(cleanRec);
+  const map = fileCollections(); if (!map[name]) return null; return map[name].get().slice(0, limit).map(cleanRec);
 }
 async function mutate(name, fn) {
   const db = mongo();
@@ -56,7 +60,7 @@ function admin(req, res, next) {
 router.use(admin);
 router.get('/collections', async (_req, res) => { try { res.json({ collections: await listCols() }); } catch (e) { res.status(500).json({ message: e.message }); } });
 router.get('/collections/:name', async (req, res) => {
-  try { const recs = await getRecs(req.params.name, Math.min(Number(req.query.limit) || 200, 1000)); if (recs === null) return res.status(404).json({ message: 'Không có collection ' + req.params.name }); res.json({ name: req.params.name, count: recs.length, fields: fieldsOf(recs), records: recs, source: mongo() ? 'mongo' : 'file' }); }
+  try { let recs = await getRecs(req.params.name, Math.min(Number(req.query.limit) || 200, 1000)); if (recs === null) return res.status(404).json({ message: 'Không có collection ' + req.params.name }); if (req.query.user) recs = recs.filter(r => matchUser(r, String(req.query.user))); res.json({ name: req.params.name, count: recs.length, fields: fieldsOf(recs), records: recs, source: mongo() ? 'mongo' : 'file' }); }
   catch (e) { res.status(500).json({ message: e.message }); }
 });
 router.post('/collections/:name', async (req, res) => {
@@ -114,6 +118,9 @@ router.post('/seed', async (_req, res) => {
         { timestamp: now, method: 'POST', path: '/api/spends', username: 'user1', status: 201, durationMs: 15, body: { label: 'Coffee', amount: 3 }, _demo: true }
       ]
     };
+    const now2 = new Date().toISOString();
+    const extra = { requests: [ { id: 'q-demo-1', createdAt: now2, username: 'user1', name: 'User One', contact: 'user1@mail.com', kind: 'feature', message: 'Thêm bộ lọc theo tuần cho spends', workspaceId: 'ws-demo-1', status: 'new', source: 'intake', _demo: true }, { id: 'q-demo-2', createdAt: now2, username: 'stevie', name: 'Stevie', contact: 'stevie@mail.com', kind: 'bug', message: 'Dock dữ liệu tràn màn hình mobile', workspaceId: 'ws-demo-2', status: 'doing', source: 'intake', _demo: true }, { id: 'q-demo-3', createdAt: now2, username: 'user1', name: 'User One', contact: '', kind: 'question', message: 'Sync local sang Mongo chạy lúc nào?', workspaceId: null, status: 'done', source: 'intake', _demo: true } ], workspaces: [ { id: 'ws-demo-1', name: 'Portfolio Lab', slug: 'portfolio-lab', owner: 'stevie', members: ['stevie', 'user1'], order: 0, createdAt: now2, _demo: true }, { id: 'ws-demo-2', name: 'Daily Task Prod', slug: 'daily-task-prod', owner: 'stevie', members: ['stevie'], order: 1, createdAt: now2, _demo: true } ] };
+    for (const k of Object.keys(extra)) { await mutate(k, a => a.length ? a : extra[k]); }
     let seeded = 0;
     for (const key of Object.keys(demo)) { const next = await mutate(key, a => a.length ? a : demo[key]); if (next && next.length === demo[key].length) seeded += demo[key].length; }
     res.json({ seeded });
