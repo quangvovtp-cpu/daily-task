@@ -58,5 +58,17 @@
     "workspaceId": null,
     "status": "new",
     "source": "intake"
+  },
+  {
+    "id": "q1797927015489d3pl",
+    "createdAt": "2026-12-22T08:10:15.489Z",
+    "username": "Smoke",
+    "name": "Smoke",
+    "contact": "",
+    "kind": "question",
+    "message": "restart ok",
+    "workspaceId": null,
+    "status": "new",
+    "source": "intake"
   }
 ]
