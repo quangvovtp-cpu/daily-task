@@ -10,5 +10,17 @@
     "workspaceId": null,
     "status": "new",
     "source": "intake"
+  },
+  {
+    "id": "q1797917325903zqbr",
+    "createdAt": "2026-12-22T05:28:45.903Z",
+    "username": "Smoke",
+    "name": "Smoke",
+    "contact": "",
+    "kind": "question",
+    "message": "intake ok",
+    "workspaceId": null,
+    "status": "new",
+    "source": "intake"
   }
 ]
