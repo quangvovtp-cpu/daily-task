@@ -17,7 +17,7 @@ export function WorkspacesManager() {
   const drop = async (target: string) => { if (!drag || drag === target) return; const list = shown.slice(); const from = list.findIndex(r => rid(r) === drag); const to = list.findIndex(r => rid(r) === target); if (from < 0 || to < 0) return; const [m] = list.splice(from, 1); list.splice(to, 0, m); const next = list.map((r, i) => Object.assign({}, r, { order: i })); setRows(next); setDrag(''); try { for (const r of next) await api('/collections/workspaces/' + rid(r), { method: 'PATCH', body: JSON.stringify({ order: r.order }) }); setToast({ msg: 'Đã sắp xếp lại thứ tự' }); } catch (e: any) { setToast({ msg: 'Lỗi sắp xếp: ' + e.message }); load(); } };
   const V = { bg: '#0b1020', surf: '#121a33', surf2: '#1a2440', line: '#263252', txt: '#e8ecf8', mut: '#93a9d1', cyan: '#22d3ee', green: '#4ade80', red: '#f87171', amber: '#fbbf24' };
   const btn = (bg: string, fg: string): any => ({ padding: '7px 12px', borderRadius: 8, border: '1px solid ' + V.line, background: bg, color: fg, fontWeight: 600, fontSize: 12, cursor: 'pointer' });
-  const inp: any => ({ padding: '7px 10px', borderRadius: 8, border: '1px solid ' + V.line, background: V.surf2, color: V.txt, fontSize: 13, outline: 'none' });
+  const inp: any = ({ padding: '7px 10px', borderRadius: 8, border: '1px solid ' + V.line, background: V.surf2, color: V.txt, fontSize: 13, outline: 'none' });
   const pad = '8px 10px';
   return (
     <div className="dsb" style={{ background: V.bg, color: V.txt, padding: 14, minHeight: '100%' }}>
